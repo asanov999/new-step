@@ -39,14 +39,14 @@ const koreanGuide=[
 ];
 const cols={kk:0,en:1,ko:2,ru:3};
 const flagImg = lang => '<img class="flag-image" src="flags/'+({en:'gb',ko:'kr',ru:'ru'}[lang])+'.svg" alt="" aria-hidden="true">';
-const flags=[['🇰🇿','Қазақстан','Kazakhstan','카자흐스탄','Казахстан'],['🇬🇧','Ұлыбритания','United Kingdom','영국','Великобритания'],['🇰🇷','Оңтүстік Корея','South Korea','대한민국','Южная Корея'],['🇯🇵','Жапония','Japan','일본','Япония'],['🇫🇷','Франция','France','프랑스','Франция'],['🇧🇷','Бразилия','Brazil','브라질','Бразилия'],['🇨🇦','Канада','Canada','캐나다','Канада'],['🇮🇹','Италия','Italy','이탈리아','Италия'],['🇹🇷','Түркия','Türkiye','튀르키예','Турция'],['🇩🇪','Германия','Germany','독일','Германия']];
+const flagData={"levels":[["kz","gb","us","fr","jp","de","it","ca","br","tr"],["kr","cn","in","au","es","pt","mx","eg","za","ar"],["nl","be","ch","at","se","no","dk","fi","pl","ua"],["ie","ci","ro","td","id","sg","ph","th","vn","pe"],["mn","kg","uz","tj","tm","az","ge","am","md","al"],["bt","la","kh","mm","np","lk","mv","tl","pw","fj"]],"names":{"kz":"Kazakhstan","gb":"United Kingdom","us":"United States","fr":"France","jp":"Japan","de":"Germany","it":"Italy","ca":"Canada","br":"Brazil","tr":"Türkiye","kr":"Korea, Republic of","cn":"China","in":"India","au":"Australia","es":"Spain","pt":"Portugal","mx":"Mexico","eg":"Egypt","za":"South Africa","ar":"Argentina","nl":"Netherlands","be":"Belgium","ch":"Switzerland","at":"Austria","se":"Sweden","no":"Norway","dk":"Denmark","fi":"Finland","pl":"Poland","ua":"Ukraine","ie":"Ireland","ci":"Côte d'Ivoire","ro":"Romania","td":"Chad","id":"Indonesia","sg":"Singapore","ph":"Philippines","th":"Thailand","vn":"Viet Nam","pe":"Peru","mn":"Mongolia","kg":"Kyrgyzstan","uz":"Uzbekistan","tj":"Tajikistan","tm":"Turkmenistan","az":"Azerbaijan","ge":"Georgia","am":"Armenia","md":"Moldova, Republic of","al":"Albania","bt":"Bhutan","la":"Lao People's Democratic Republic","kh":"Cambodia","mm":"Myanmar","np":"Nepal","lk":"Sri Lanka","mv":"Maldives","tl":"Timor-Leste","pw":"Palau","fj":"Fiji"}};
 let state={ui:'kk',name:'',coins:20,completed:{},attempted:0,correct:0,registered:false,trialStartedAt:null};try{state={...state,...JSON.parse(localStorage.getItem('newstep-v1')||'{}')}}catch{}
 if(!Object.prototype.hasOwnProperty.call(dict,state.ui))state.ui='kk';
 if(typeof state.name!=='string'||state.name==='undefined'||state.name==='null')state.name='';
 if(!state.completed||typeof state.completed!=='object'||Array.isArray(state.completed))state.completed={};
 for(const key of ['coins','attempted','correct'])if(!Number.isFinite(state[key])||state[key]<0)state[key]=key==='coins'?20:0;
 const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered&&state.trialStartedAt&&trialDaysLeft()>0);
-let activeLang='en',activeTopic=0,session=null,game=null,wordQuery='',dictionaryFilter='all';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
+let activeLang='en',activeTopic=0,session=null,game=restoreFlagGame(state.flagSession),wordQuery='',dictionaryFilter='all';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
 
 const walletLabels={
  kk:{title:'NS әмияны',balance:'Қазіргі баланс',earned:'Жиналған',spent:'Жұмсалған',history:'Монета тарихы',opening:'Бастапқы баланс',lesson:'Сабақ үшін',grammar:'Грамматика жаттығуы үшін',gameWin:'Ойын жеңісі',gameEntry:'Ойынға қатысу',empty:'Әзірге жаңа операциялар жоқ.',tip:'Сабақтар мен жаттығуларды орындап, NS монеталарын жина.'},
@@ -256,7 +256,61 @@ function updateWordSearch(){
 
 function startQuiz(){session={i:0,score:0,selected:null,checked:false,questions:shuffled(sets[activeTopic]).map(row=>({row,options:shuffled([row,...shuffled(sets[activeTopic].filter(r=>r!==row)).slice(0,3)])}))};go('quiz')}
 function quizPage(){if(!session)return lessonPage();let q=session.questions[session.i];if(!q)return '<section class="panel quiz"><h1>'+t('result')+'</h1><div class="question">'+session.score+' / 5</div><p class="reward">'+(session.earned?t('reward')+': +10':t('noReward'))+'</p><button class="primary" data-go="courses">'+t('courses')+'</button> <button class="secondary" id="startQuiz">'+t('again')+'</button></section>';return '<section class="panel quiz"><div class="quiz-actions"><span class="muted">'+t('lesson')+' '+(activeTopic+1)+'</span><b>'+(session.i+1)+' / 5</b></div><div class="progress"><div style="width:'+session.i*20+'%"></div></div><p class="muted">'+t('meaning')+'</p><div class="question">'+esc(q.row[cols[activeLang]])+'</div><div class="options">'+q.options.map((r,i)=>'<button class="option '+(session.checked?(r===q.row?'correct':session.selected===i?'wrong':''):session.selected===i?'selected':'')+'" data-answer="'+i+'" '+(session.checked?'disabled':'')+'>'+esc(gloss(r))+'</button>').join('')+'</div>'+(session.checked?'<div class="feedback">'+(q.options[session.selected]===q.row?t('correct'):t('incorrect')+' '+esc(gloss(q.row)))+'</div>':'')+'<div class="quiz-actions"><button class="secondary" data-go="lesson">'+t('back')+'</button><button id="checkQuiz" class="primary" '+(session.selected===null?'disabled':'')+'>'+t(session.checked?(session.i===4?'finish':'next'):'check')+'</button></div></section>'}
-function gamePage(){if(!game)return '<section class="panel quiz"><h1 class="page-title">🌍 '+t('flag')+'</h1><p>'+t('gameIntro')+'</p><button class="primary" id="startGame">'+t('play')+'</button><p class="error" id="gameError"></p></section>';if(game.finished)return '<section class="panel quiz"><h1>'+t('gameDone')+'</h1><p class="reward">'+(game.win?t('reward')+': +10':t('incorrect')+' '+esc(game.row[cols[state.ui]+1]))+'</p><button class="primary" id="startGame">'+t('again')+'</button><p class="error" id="gameError"></p></section>';return '<section class="panel quiz"><h2>'+t('flagq')+'</h2><div class="flag-game">'+game.row[0]+'</div><div class="options">'+game.options.map((r,i)=>'<button class="option" data-flag="'+i+'">'+esc(r[cols[state.ui]+1])+'</button>').join('')+'</div></section>'}
+
+const flagCopy={
+ ru:{levels:'Уровни сложности',names:['Начальный','Базовый','Средний','Продвинутый','Сложный','Эксперт'],desc:['Самые знакомые флаги','Популярные страны мира','Похожие сочетания цветов','Флаги, которые легко перепутать','Страны Центральной Азии и Кавказа','Менее известные страны'],round:'Раунд',question:'Какой стране принадлежит флаг?',start:'Начать раунд',next:'Далее',menu:'К уровням',finish:'Раунд завершён',score:'Верных ответов',best:'Лучший результат',cost:'5 NS за раунд. За 4–5 правильных ответов — 10 NS.',loading:'Загружаем флаги…',error:'Не удалось загрузить флаги.',retry:'Повторить',flag:'Флаг страны',exit:'Выйти из раунда',exitNote:'При выходе взнос 5 NS не возвращается.',correct:'Верно!'},
+ kk:{levels:'Қиындық деңгейлері',names:['Бастапқы','Негізгі','Орташа','Жоғары','Қиын','Сарапшы'],desc:['Ең таныс тулар','Әлемдегі танымал елдер','Түстері ұқсас тулар','Шатастыруға оңай тулар','Орталық Азия мен Кавказ','Азырақ танымал елдер'],round:'Айналым',question:'Бұл қай елдің туы?',start:'Айналымды бастау',next:'Келесі',menu:'Деңгейлерге оралу',finish:'Айналым аяқталды',score:'Дұрыс жауаптар',best:'Үздік нәтиже',cost:'Бір айналымға 5 NS. 4–5 дұрыс жауапқа 10 NS беріледі.',loading:'Тулар жүктелуде…',error:'Тулар жүктелмеді.',retry:'Қайталау',flag:'Ел туы',exit:'Айналымнан шығу',exitNote:'Шыққанда 5 NS қайтарылмайды.',correct:'Дұрыс!'},
+ en:{levels:'Difficulty levels',names:['Beginner','Basic','Intermediate','Advanced','Hard','Expert'],desc:['The most familiar flags','Popular countries','Similar colour patterns','Flags that are easy to confuse','Central Asia and the Caucasus','Less familiar countries'],round:'Round',question:'Which country does this flag belong to?',start:'Start round',next:'Next',menu:'Back to levels',finish:'Round complete',score:'Correct answers',best:'Best score',cost:'A round costs 5 NS. Get 4–5 answers right to earn 10 NS.',loading:'Loading flags…',error:'Flags could not be loaded.',retry:'Retry',flag:'Country flag',exit:'Leave round',exitNote:'The 5 NS entry fee is not refunded.',correct:'Correct!'},
+ ko:{levels:'난이도',names:['입문','기초','중급','고급','어려움','전문가'],desc:['익숙한 국기','인기 있는 나라','비슷한 색의 국기','헷갈리기 쉬운 국기','중앙아시아와 캅카스','덜 알려진 나라'],round:'라운드',question:'어느 나라의 국기인가요?',start:'라운드 시작',next:'다음',menu:'단계로 돌아가기',finish:'라운드 완료',score:'정답 수',best:'최고 기록',cost:'참가비는 5 NS예요. 4–5개를 맞히면 10 NS를 받아요.',loading:'국기를 불러오는 중…',error:'국기를 불러오지 못했어요.',retry:'다시 시도',flag:'국기',exit:'라운드 나가기',exitNote:'참가비 5 NS는 반환되지 않아요.',correct:'정답입니다!'}
+};
+const fc=()=>flagCopy[state.ui]||flagCopy.kk;
+let flagLevel=0,flagArt=null,flagArtStatus='idle',countryNames=null,countryNamesLocale=null;
+function countryName(code){
+ try{
+  if(!countryNames||countryNamesLocale!==state.ui){countryNames=new Intl.DisplayNames([state.ui,'en'],{type:'region'});countryNamesLocale=state.ui}
+  return countryNames.of(code.toUpperCase())||flagData.names[code]||code.toUpperCase();
+ }catch{return flagData.names[code]||code.toUpperCase()}
+}
+function restoreFlagGame(g){
+ if(!g||!Number.isInteger(g.level)||!flagData.levels[g.level]||!Array.isArray(g.questions)||g.questions.length!==5||!Number.isInteger(g.i)||g.i<0||g.i>4)return null;
+ const allowed=flagData.levels[g.level];
+ if(!g.questions.every(q=>allowed.includes(q.code)&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(c=>allowed.includes(c))&&q.options.includes(q.code)))return null;
+ return g;
+}
+function loadFlagArt(){
+ if(flagArtStatus!=='idle')return;
+ flagArtStatus='loading';
+ fetch('flag-art.json?v=flags-1').then(r=>{if(!r.ok)throw Error('Flags unavailable');return r.json()})
+ .then(data=>{if(!flagData.levels.flat().every(c=>typeof data[c]==='string'))throw Error('Invalid flags');flagArt=data;flagArtStatus='ready';if(location.hash==='#game')render()})
+ .catch(()=>{flagArtStatus='error';if(location.hash==='#game')render()});
+}
+function newFlagGame(level){
+ const pool=flagData.levels[level];
+ return {level,i:0,score:0,selected:null,checked:false,finished:false,questions:shuffled(pool).slice(0,5).map(code=>({code,options:shuffled([code,...shuffled(pool.filter(c=>c!==code)).slice(0,3)])}))};
+}
+function flagImage(code){
+ return '<img class="flag-picture" alt="'+esc(fc().flag)+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flagArt[code])+'">';
+}
+function gamePage(){
+ const l=fc();if(flagArtStatus==='idle')loadFlagArt();
+ const artNotice=flagArtStatus==='error'?'<p role="alert">'+esc(l.error)+' <button class="secondary" id="flagRetryArt">'+esc(l.retry)+'</button></p>':flagArtStatus!=='ready'?'<p role="status">'+esc(l.loading)+'</p>':'';
+ if(!game){
+  const best=state.flagBest||{};
+  return '<section class="panel flag-panel"><h1 class="page-title">🌍 '+esc(t('flag'))+'</h1><h2>'+esc(l.levels)+'</h2><p class="muted">'+esc(l.cost)+'</p>'+
+  '<div class="flag-levels">'+l.names.map((name,i)=>'<button class="flag-level '+(flagLevel===i?'selected':'')+'" data-flag-level="'+i+'" aria-pressed="'+(flagLevel===i)+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+esc(name)+'</b><small>'+esc(l.desc[i])+'</small>'+(best[i]!==undefined?'<small>'+esc(l.best)+': '+best[i]+'/5</small>':'')+'</button>').join('')+'</div>'+
+  artNotice+'<button class="primary" id="startGame" '+(flagArtStatus!=='ready'?'disabled':'')+'>'+esc(l.start)+'</button><p class="error" id="gameError" role="status"></p></section>';
+ }
+ if(game.finished)return '<section class="panel flag-panel"><h1>'+esc(l.finish)+'</h1><p class="flag-score">'+game.score+'/5</p><p>'+esc(l.score)+'</p>'+
+ (game.score>=4?'<p class="reward">+10 NS</p>':'')+'<div class="quiz-actions"><button class="secondary" id="flagMenu">'+esc(l.menu)+'</button><button class="primary" id="startGame" '+(flagArtStatus!=='ready'?'disabled':'')+'>'+esc(l.retry)+'</button></div><p class="error" id="gameError" role="status"></p>'+artNotice+'</section>';
+ if(flagArtStatus!=='ready')return '<section class="panel flag-panel">'+artNotice+'</section>';
+ const q=game.questions[game.i];
+ return '<section class="panel flag-panel"><div class="quiz-actions"><span>'+esc(l.round)+' · '+(game.i+1)+'/5</span><b>'+esc(l.names[game.level])+'</b></div>'+
+ '<div class="progress"><div style="width:'+((game.i+(game.checked?1:0))*20)+'%"></div></div><h2>'+esc(l.question)+'</h2>'+
+ '<div class="flag-frame">'+flagImage(q.code)+'</div><div class="options">'+q.options.map((code,i)=>'<button class="option '+(game.checked?(code===q.code?'correct':i===game.selected?'wrong':''):'')+'" data-flag="'+i+'" '+(game.checked?'disabled':'')+'>'+esc(countryName(code))+'</button>').join('')+'</div>'+
+ (game.checked?'<p role="status" class="grammar-feedback">'+esc(game.score>game.previousScore?l.correct:countryName(q.code))+'</p><button class="primary" id="flagNext">'+esc(l.next)+'</button>':'')+
+ '<details class="flag-exit"><summary>'+esc(l.exit)+'</summary><p>'+esc(l.exitNote)+'</p><button class="secondary" id="flagExit">'+esc(l.exit)+'</button></details></section>';
+}
+
 function profilePage(){return '<h1 class="page-title">'+t('profile')+'</h1><div class="panel"><p class="notice">'+t('local')+'</p><form id="profileForm" class="profile-form"><label for="personName">'+t('name')+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+t('save')+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div><p class="muted">'+ac('lead')+'</p><button class="auth-link" data-go="register">'+ac('submit')+'</button></div>'}
 function registerPage(){return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+ac('title')+'</h1><p class="auth-lead">'+ac('lead')+'</p><form id="registerForm" class="auth-form"><label for="registerLogin">'+ac('login')+'</label><input id="registerLogin" name="login" autocomplete="username" required minlength="3"><label for="registerEmail">'+ac('email')+' <span class="optional">(optional)</span></label><input id="registerEmail" name="email" type="email" autocomplete="email"><p class="auth-hint">'+ac('emailNote')+'</p><label for="registerPassword">'+ac('password')+'</label><input id="registerPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><label for="registerConfirm">'+ac('confirm')+'</label><input id="registerConfirm" name="confirm" type="password" autocomplete="new-password" required minlength="8"><label for="registerPromo">'+ac('promo')+' <span class="optional">(optional)</span></label><input id="registerPromo" name="promo" autocomplete="off"><p class="auth-hint">'+ac('hint')+'</p><button class="auth-submit" type="submit">'+ac('submit')+'</button><div id="registerStatus" class="auth-status" role="status" aria-live="polite"></div></form><a class="auth-browse" href="#courses">'+t('all')+'</a></section></section>'}
 function trialPage(){const days=trialDaysLeft();return '<section class="trial-shell"><div class="trial-card"><div class="auth-mark">NEW STEP · A1</div><h1>'+ac('trialTitle')+'</h1><p>'+ (days?ac('trialLead'):ac('trialExpired')) +'</p><div class="trial-number">'+days+' <span>'+ac('trialDays')+'</span></div><a class="auth-submit trial-button" href="#courses">'+ac('trialButton')+'</a></div></section>'}
@@ -296,9 +350,31 @@ if(d.grammarQuestion!==undefined&&grammarSession){
 if(b.id==='grammarRetry'){grammarSession=null;render();return}
 if(d.go){go(d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson');return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=d.sayLocale||languages[activeLang].tts;u.rate=.85;speechSynthesis.speak(u);return}
 if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;changeCoins(10,'lesson');session.earned=true;save()}}}render();return}
-if(b.id==='startGame'){if(state.coins<5){$('#gameError').textContent=t('notEnough');return}changeCoins(-5,'gameEntry');save();const row=flags[Math.floor(Math.random()*flags.length)];game={row,options:shuffled([row,...shuffled(flags.filter(r=>r!==row)).slice(0,3)]),finished:false};render();return}if(d.flag!==undefined&&game&&!game.finished){game.win=game.options[Number(d.flag)]===game.row;game.finished=true;if(game.win)changeCoins(10,'gameWin');save();render()}
+
+if(d.flagLevel!==undefined&&!game){const n=Number(d.flagLevel);if(Number.isInteger(n)&&flagData.levels[n]){flagLevel=n;render()}return}
+if(b.id==='flagRetryArt'){flagArtStatus='idle';render();return}
+if(b.id==='flagMenu'||b.id==='flagExit'){game=null;state.flagSession=null;save();render();return}
+if(b.id==='startGame'){
+ if(flagArtStatus!=='ready')return;
+ if(state.coins<5){$('#gameError').textContent=t('notEnough');return}
+ changeCoins(-5,'gameEntry');game=newFlagGame(flagLevel=game?.level??flagLevel);state.flagSession=game;save();render();return;
+}
+if(d.flag!==undefined&&game&&!game.finished&&!game.checked){
+ const k=Number(d.flag),q=game.questions[game.i];if(!Number.isInteger(k)||!q.options[k])return;
+ game.previousScore=game.score;game.selected=k;game.checked=true;if(q.options[k]===q.code)game.score++;
+ state.flagSession=game;save();render();return;
+}
+if(b.id==='flagNext'&&game?.checked&&!game.finished){
+ if(game.i===4){
+  game.finished=true;flagLevel=game.level;state.flagSession=null;
+  const best=state.flagBest||{};state.flagBest={...best,[game.level]:Math.max(best[game.level]??0,game.score)};
+  if(game.score>=4)changeCoins(10,'gameWin');
+ }else{game.i++;game.checked=false;game.selected=null;state.flagSession=game}
+ save();render();return;
+}
 });
 render();
+
 
 
 

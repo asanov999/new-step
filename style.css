@@ -237,3 +237,16 @@ body.auth-landing{display:block}
 #dictionaryStatus:empty{display:none}
 #dictionaryResults .word small{font-size:.68em;font-weight:600;white-space:nowrap}
 @media(max-width:600px){#dictionaryResults .word{overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}}
+
+
+/* Flag game */
+.flag-panel{max-width:850px;margin:0 auto}
+.flag-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.flag-level{display:grid;gap:5px;text-align:left;padding:15px;background:#f4f8f0;border:2px solid #d7e6d8;border-radius:15px;color:#173b2c}
+.flag-level span{font-weight:800;color:#42744e}.flag-level small{color:#52665b;line-height:1.4}
+.flag-level.selected{border-color:#26764f;background:#e1f1df}
+.flag-frame{display:grid;place-items:center;padding:18px;background:#edf4ea;border:1px solid #d7e6d8;border-radius:16px;margin:14px 0}
+.flag-picture{display:block;width:min(100%,320px);max-height:230px;object-fit:contain;box-shadow:0 3px 12px #16322e25}
+.flag-panel .progress{margin:12px 0}.flag-score{font-size:2.5rem;font-weight:800;color:#174b38;margin:12px 0}
+.flag-exit{margin-top:18px;color:#53685d}.flag-exit summary{cursor:pointer}
+@media(max-width:600px){.flag-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.flag-level{padding:10px}.flag-panel .options{grid-template-columns:1fr}}
