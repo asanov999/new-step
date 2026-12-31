@@ -233,3 +233,7 @@ body.auth-landing{display:block}
 @media(max-width:480px){.coin img{width:26px;height:26px}.coin{padding:3px 7px 3px 4px}.wallet-hero{gap:10px}.wallet-hero p{font-size:14px}}
 
 .wallet-rules{line-height:1.5;color:#40584c;padding:10px 0}
+
+#dictionaryStatus:empty{display:none}
+#dictionaryResults .word small{font-size:.68em;font-weight:600;white-space:nowrap}
+@media(max-width:600px){#dictionaryResults .word{overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}}
