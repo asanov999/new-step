@@ -170,3 +170,13 @@ body.auth-landing{display:block}
 .auth-landing .pet-control,.auth-landing .pet-fallback{display:none}
 @media(prefers-reduced-motion:reduce){.pet-fed{animation:none}}
 @media(max-width:480px){.pet-choices img{height:68px}.pet-dialog{padding:18px}.pet-actions button{padding:8px}}
+
+/* 2D rabbit animation for devices without WebGL */
+.pet-fallback{right:auto;bottom:max(65px,env(safe-area-inset-bottom));touch-action:none;user-select:none;transition:left 2s ease-in-out}
+.pet-fallback img{pointer-events:none;transform-origin:bottom center}
+.pet-fallback.pet-face-left img{scale:-1 1}
+.pet-fallback.pet-walking img{animation:pet-hop .42s ease-in-out infinite}
+.pet-fallback.pet-dragging{transition:none;cursor:grabbing}
+.pet-fallback.pet-fed::after{content:'🥕';position:absolute;right:-4px;top:12px;font-size:25px;animation:pet-nibble .45s ease-in-out 2}
+@keyframes pet-hop{50%{transform:translateY(-8px) scaleY(.96)}}
+@media(prefers-reduced-motion:reduce){.pet-fallback{transition:none}.pet-fallback.pet-walking img,.pet-fallback.pet-fed::after{animation:none}}

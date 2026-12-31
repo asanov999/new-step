@@ -25,8 +25,43 @@
  const lang=()=>labels[getLanguage()]||labels.kk;
  function selected(){try{const v=localStorage.getItem('newstep-pet-v2');if(pets.some(p=>p[0]===v))return v;const old=getRabbit();return pets[Number(old)-1]?.[0]||'snezhok'}catch{return 'snezhok'}}
  function select(id){try{localStorage.setItem('newstep-pet-v2',id)}catch{}}
- function stop(){version++;window.Krolik?.destroy?.();window.Krolik=null;loader?.remove();loader=null;fallback?.remove();fallback=null;document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());active=null;controls?.remove();controls=null;dialog?.remove();dialog=null}
- function staticPet(id){fallback=document.createElement('button');fallback.className='pet-fallback';fallback.type='button';fallback.innerHTML='<img alt="" src="pet-'+id+'.webp">';fallback.setAttribute('aria-label',lang().feed);fallback.onclick=()=>{fallback.classList.remove('pet-fed');void fallback.offsetWidth;fallback.classList.add('pet-fed')};document.body.appendChild(fallback)}
+ function stop(){version++;window.Krolik?.destroy?.();window.Krolik=null;loader?.remove();loader=null;if(fallback){clearTimeout(fallback._timer);clearTimeout(fallback._effect);fallback.remove()}fallback=null;document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());active=null;controls?.remove();controls=null;dialog?.remove();dialog=null}
+ function staticPet(id){
+  const el=document.createElement('button');fallback=el;el.className='pet-fallback';el.type='button';
+  el.innerHTML='<img draggable="false" alt="" src="pet-'+id+'.webp">';
+  el.setAttribute('aria-label',lang().feed);document.body.appendChild(el);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const limit=x=>Math.max(0,Math.min(innerWidth-el.offsetWidth,x));
+  let x=limit(innerWidth*.7),drag=null,moved=false;
+  el.style.left=x+'px';
+  function walk(){
+   if(!el.isConnected)return;
+   if(!drag&&!document.hidden&&!reduced){
+    const next=limit(x+(Math.random()>.5?1:-1)*(70+Math.random()*170));
+    el.classList.toggle('pet-face-left',next<x);x=next;el.style.left=x+'px';
+    el.classList.add('pet-walking');
+   }
+   el._timer=setTimeout(walk,3500+Math.random()*3500);
+  }
+  function feed(){
+   el.classList.remove('pet-fed');void el.offsetWidth;el.classList.add('pet-fed');
+   clearTimeout(el._effect);el._effect=setTimeout(()=>el.classList.remove('pet-fed'),1100);
+  }
+  el.addEventListener('transitionend',()=>el.classList.remove('pet-walking'));
+  el.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;drag={x:e.clientX,left:el.getBoundingClientRect().left};moved=false;
+   el.classList.add('pet-dragging');el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',e=>{
+   if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>5)moved=true;
+   if(moved){x=limit(drag.left+dx);el.style.left=x+'px'}
+  });
+  const release=()=>{drag=null;el.classList.remove('pet-dragging','pet-walking')};
+  el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);
+  el.addEventListener('click',()=>{if(!moved)feed();moved=false});
+  if(!reduced)el._timer=setTimeout(walk,3500);
+ }
+
  function startPet(id){
   stop();active=id;const current=version;
   makeControls();
