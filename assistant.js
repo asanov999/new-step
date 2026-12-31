@@ -21,58 +21,103 @@
  en:{pet:'Rabbit helper',feed:'Feed',tip:'Help',hide:'Hide',names:['Snowball','Peach','Lilac']},
  ko:{pet:'토끼 도우미',feed:'당근 주기',tip:'도움말',hide:'숨기기',names:['스네жок','페르식','시렌']}
  };
- let entered=false,active=null,loader=null,fallback=null,version=0,tipOpen=false,controls=null,dialog=null;
+ let entered=false,active=null,loader=null,fallback=null,version=0,tipOpen=false,controls=null,dialog=null,activityTimer=null,paused=false;
  const lang=()=>labels[getLanguage()]||labels.kk;
  function selected(){try{const v=localStorage.getItem('newstep-pet-v2');if(pets.some(p=>p[0]===v))return v;const old=getRabbit();return pets[Number(old)-1]?.[0]||'snezhok'}catch{return 'snezhok'}}
  function select(id){try{localStorage.setItem('newstep-pet-v2',id)}catch{}}
- function stop(){version++;window.Krolik?.destroy?.();window.Krolik=null;loader?.remove();loader=null;if(fallback){clearTimeout(fallback._timer);clearTimeout(fallback._effect);fallback.remove()}fallback=null;document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());active=null;controls?.remove();controls=null;dialog?.remove();dialog=null}
+ function stop(){version++;clearInterval(activityTimer);activityTimer=null;window.Krolik?.destroy?.();window.Krolik=null;loader?.remove();loader=null;if(fallback){fallback._destroy?.();fallback.remove()}fallback=null;document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());active=null;controls?.remove();controls=null;dialog?.remove();dialog=null}
+
  function staticPet(id){
-  const el=document.createElement('button');fallback=el;el.className='pet-fallback';el.type='button';
-  el.innerHTML='<img draggable="false" alt="" src="pet-'+id+'.webp">';
+  const el=document.createElement('button');fallback=el;el.type='button';el.className='living-pet';
+  el.innerHTML='<span class="living-sprite"><img draggable="false" alt="" src="pet-'+id+'.webp"></span><span class="living-emotion" aria-hidden="true"></span>';
   el.setAttribute('aria-label',lang().feed);document.body.appendChild(el);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const limit=x=>Math.max(0,Math.min(innerWidth-el.offsetWidth,x));
-  let x=limit(innerWidth*.7),drag=null,moved=false;
-  el.style.left=x+'px';
-  function walk(){
-   if(!el.isConnected)return;
-   if(!drag&&!document.hidden&&!reduced){
-    const next=limit(x+(Math.random()>.5?1:-1)*(70+Math.random()*170));
-    el.classList.toggle('pet-face-left',next<x);x=next;el.style.left=x+'px';
-    el.classList.add('pet-walking');
+  const sprite=el.querySelector('.living-sprite'),emotion=el.querySelector('.living-emotion');
+  const media=matchMedia('(prefers-reduced-motion: reduce)'),life=new AbortController(),opts={signal:life.signal};
+  const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let size=innerWidth<600?76:110,x=innerWidth-size-22,y=0,goal=x,dir=-1,mode='look',until=0,clock=0,last=0,frame=0;
+  let drag=null,moved=false,ptr=null,near=0,heart=0,feed=0,vy=0,petDistance=0;
+  const ground=()=>document.body.classList.contains('auth-landing')?12:72;
+  const floor=()=>Math.max(0,innerHeight-ground()-size);
+  const choose=()=>{
+   const r=Math.random();
+   if(r<.48){mode='walk';goal=clamp(x+dir*rand(70,250),0,innerWidth-size);if(Math.abs(goal-x)<35)goal=clamp(x-dir*rand(70,220),0,innerWidth-size);dir=Math.sign(goal-x)||dir;until=clock+Math.abs(goal-x)/rand(45,75)+1}
+   else if(r<.72){mode='groom';until=clock+rand(2,4)}
+   else if(r<.86){mode='sleep';until=clock+rand(6,12)}
+   else{mode='look';until=clock+rand(2,5)}
+  };
+  function showFeed(){feed=3;heart=1.5;mode='look';until=clock+3}
+  el._feed=showFeed;
+  window.addEventListener('pointermove',e=>{
+   ptr={x:e.clientX,y:e.clientY};if(drag){
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)>5)moved=true;
+    if(moved){x=clamp(drag.left+dx,0,innerWidth-size);y=clamp(drag.top+dy,0,floor());mode='held';dir=dx<0?-1:1}
    }
-   el._timer=setTimeout(walk,3500+Math.random()*3500);
-  }
-  function feed(){
-   el.classList.remove('pet-fed');void el.offsetWidth;el.classList.add('pet-fed');
-   clearTimeout(el._effect);el._effect=setTimeout(()=>el.classList.remove('pet-fed'),1100);
-  }
-  el.addEventListener('transitionend',()=>el.classList.remove('pet-walking'));
-  el.addEventListener('pointerdown',e=>{
-   if(e.button!==0)return;drag={x:e.clientX,left:el.getBoundingClientRect().left};moved=false;
-   el.classList.add('pet-dragging');el.setPointerCapture(e.pointerId);
-  });
+  },opts);
+  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,left:x,top:y};moved=false;el.setPointerCapture(e.pointerId)},opts);
+  const release=()=>{if(!drag)return;drag=null;if(moved){mode='fall';vy=0}else showFeed()};
+  el.addEventListener('pointerup',release,opts);el.addEventListener('pointercancel',release,opts);
+  el.addEventListener('click',e=>{if(e.detail===0)showFeed()},opts);
   el.addEventListener('pointermove',e=>{
-   if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>5)moved=true;
-   if(moved){x=limit(drag.left+dx);el.style.left=x+'px'}
-  });
-  const release=()=>{drag=null;el.classList.remove('pet-dragging','pet-walking')};
-  el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);
-  el.addEventListener('click',()=>{if(!moved)feed();moved=false});
-  if(!reduced)el._timer=setTimeout(walk,3500);
+   if(!drag){petDistance+=Math.abs(e.movementX)+Math.abs(e.movementY);if(petDistance>75){heart=2;mode='look';until=clock+3;petDistance=0}}
+  },opts);
+  window.addEventListener('resize',()=>{size=innerWidth<600?76:110;x=clamp(x,0,innerWidth-size);y=clamp(y,0,floor())},opts);
+  until=2;
+  function tick(now){
+   frame=requestAnimationFrame(tick);
+   if(!last)last=now;
+   const dt=Math.min(.05,(now-last)/1000);last=now;
+   if(document.hidden)return;
+   const still=media.matches||paused;
+   if(!still){
+    clock+=dt;heart=Math.max(0,heart-dt);feed=Math.max(0,feed-dt);near=Math.max(0,near-dt);
+    if(mode==='fall'&&!drag){vy+=850*dt;y+=vy*dt;if(y>=floor()){y=floor();mode='look';until=clock+1;vy=0}}
+    else if(!drag&&mode!=='fall'){
+     y=floor();
+     if(ptr&&Math.abs(ptr.x-(x+size/2))<size*1.7&&Math.abs(ptr.y-(y+size/2))<size*1.3&&near===0){
+      dir=Math.sign(ptr.x-x-size/2)||dir;mode='look';until=clock+1.6;near=3;
+     }
+     if(clock>=until)choose();
+     if(mode==='walk'){
+      const dist=goal-x,step=Math.min(Math.abs(dist),58*dt);x+=Math.sign(dist)*step;
+      if(Math.abs(dist)<2){mode='look';until=clock+rand(1,3)}
+     }
+    }
+   }else if(!drag){y=floor()}
+   const hop=!still&&mode==='walk'?Math.abs(Math.sin(clock*8))*9:0;
+   const breath=!still?Math.sin(clock*3)*.012:0;
+   let tilt=0,sx=1,sy=1+breath;
+   if(!still&&mode==='walk'){tilt=Math.sin(clock*8)*4;sy-=Math.max(0,Math.cos(clock*16))*.035}
+   if(!still&&mode==='groom'){tilt=Math.sin(clock*12)*5;sy-=.07}
+   if(mode==='sleep'){sy=.76+breath;sx=1.07}
+   if(mode==='held'){tilt=-8;sy=.94}
+   if(feed>0&&!still){tilt=Math.sin(clock*15)*4}
+   el.style.setProperty('--pet-size',size+'px');
+   el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y-hop)+'px,0)';
+   sprite.style.transform='rotate('+tilt+'deg) scale('+sx+','+sy+')';
+   sprite.querySelector('img').style.transform=dir<0?'scaleX(-1)':'none';
+   const symbol=feed>0?'🥕':heart>0?'♥':mode==='sleep'?'z':'';
+   if(emotion.textContent!==symbol)emotion.textContent=symbol;
+  }
+  frame=requestAnimationFrame(tick);
+  el._destroy=()=>{life.abort();cancelAnimationFrame(frame)};
  }
 
  function startPet(id){
   stop();active=id;const current=version;
-  makeControls();
+  if(!document.body.classList.contains('auth-landing'))makeControls();
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl')}catch{}
   if(!gl||matchMedia('(prefers-reduced-motion: reduce)').matches){staticPet(id);return}
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   loader=document.createElement('script');loader.src='krolik-'+id+'.js?v=interactive-pets';loader.dataset.size=String(innerWidth<600?105:135);
-  loader.onload=()=>{if(current!==version)return;if(!window.Krolik){document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());staticPet(id)}};
+  loader.onload=()=>{if(current!==version)return;if(!window.Krolik){document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());staticPet(id);return}
+   activityTimer=setInterval(()=>{const k=window.Krolik,b=k?.state();if(!b||document.hidden||paused||b.held||b.a!=null||b.alt>0)return;
+    const moves=['wash','loaf','stand','binky','hop','flop'];k.do(moves[Math.floor(Math.random()*moves.length)]);
+   },6500);
+  };
   loader.onerror=()=>{if(current===version)staticPet(id)};document.body.appendChild(loader);
  }
- function feedPet(){if(window.Krolik)window.Krolik.feed();else fallback?.click()}
+ function feedPet(){if(window.Krolik)window.Krolik.feed();else fallback?._feed?.()}
  function makeControls(){
   controls?.remove();const c=copy(),l=lang(),page=location.hash.slice(1)||'home';
   controls=document.createElement('div');controls.className='pet-control';
@@ -93,9 +138,16 @@
   d.addEventListener('click',e=>{const b=e.target.closest('[data-pet]');if(b){const id=b.dataset.pet;select(id);d.close();tipOpen=true;startPet(id)}});
   d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null});d.showModal();
  }
- function sync(){if(!entered||document.body.classList.contains('auth-landing')){if(active)stop();return}if(!active)startPet(selected());else makeControls()}
+ function sync(){
+  if(!entered)return;
+  const auth=document.body.classList.contains('auth-landing');
+  if(!active)startPet(selected());
+  else if(auth){controls?.remove();controls=null;dialog?.remove();dialog=null}
+  else makeControls();
+ }
  window.addEventListener('hashchange',()=>{tipOpen=true;sync()});
  document.querySelector('#ui').addEventListener('change',sync);
  function splash(){const el=document.createElement('section');el.className='splash-screen';el.innerHTML='<button class="splash-button" aria-label="NEW STEP — бастау"><img src="newstep-logo-v2.webp" alt="NEW STEP"><span>Бастау · Начать</span></button>';document.body.appendChild(el);const b=el.querySelector('button');b.addEventListener('click',()=>{b.disabled=true;el.classList.add('splash-exit');entered=true;go(state.registered?'home':'register');sync();const finish=()=>el.remove();el.addEventListener('transitionend',finish,{once:true});setTimeout(finish,800)});b.focus()}
  splash();
 })();
+
