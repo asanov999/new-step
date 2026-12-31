@@ -47,11 +47,56 @@ if(!state.completed||typeof state.completed!=='object'||Array.isArray(state.comp
 for(const key of ['coins','attempted','correct'])if(!Number.isFinite(state[key])||state[key]<0)state[key]=key==='coins'?20:0;
 const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered&&state.trialStartedAt&&trialDaysLeft()>0);
 let activeLang='en',activeTopic=0,session=null,game=null,wordQuery='',bookPairs=null,bookStatus='idle';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
+
+const walletLabels={
+ kk:{title:'NS әмияны',balance:'Қазіргі баланс',earned:'Жиналған',spent:'Жұмсалған',history:'Монета тарихы',opening:'Бастапқы баланс',lesson:'Сабақ үшін',grammar:'Грамматика жаттығуы үшін',gameWin:'Ойын жеңісі',gameEntry:'Ойынға қатысу',empty:'Әзірге жаңа операциялар жоқ.',tip:'Сабақтар мен жаттығуларды орындап, NS монеталарын жина.'},
+ ru:{title:'Кошелёк NS',balance:'Баланс',earned:'Заработано',spent:'Потрачено',history:'История монет',opening:'Начальный баланс',lesson:'За урок',grammar:'За грамматику',gameWin:'Выигрыш в игре',gameEntry:'Участие в игре',empty:'Новых операций пока нет.',tip:'Накапливай монеты NS за уроки и упражнения.'},
+ en:{title:'NS wallet',balance:'Balance',earned:'Earned',spent:'Spent',history:'Coin history',opening:'Opening balance',lesson:'Lesson reward',grammar:'Grammar reward',gameWin:'Game reward',gameEntry:'Game entry',empty:'No new transactions yet.',tip:'Collect NS coins by completing lessons and exercises.'},
+ ko:{title:'NS 지갑',balance:'잔액',earned:'획득',spent:'사용',history:'코인 기록',opening:'시작 잔액',lesson:'수업 보상',grammar:'문법 연습 보상',gameWin:'게임 보상',gameEntry:'게임 참가',empty:'아직 새 거래가 없습니다.',tip:'수업과 연습을 완료하고 NS 코인을 모으세요.'}
+};
+const wl=()=>walletLabels[state.ui]||walletLabels.kk;
+const walletRules={
+ kk:'Сабақта 4/5 дұрыс жауап үшін +10 NS. Грамматикада 2/3 дұрыс жауап үшін +5 NS. Әр сабақ пен ережеге сыйлық бір рет беріледі. Ойынға 5 NS жұмсалады, жеңіс үшін 10 NS беріледі.',
+ ru:'За 4 из 5 ответов в уроке начисляется 10 NS. За 2 из 3 в грамматике начисляется 5 NS. Награда за каждый урок и правило выдаётся один раз. Игра стоит 5 NS, выигрыш приносит 10 NS.',
+ en:'Earn 10 NS for 4 of 5 lesson answers and 5 NS for 2 of 3 grammar answers. Each lesson and rule is rewarded once. A game costs 5 NS and a win pays 10 NS.',
+ ko:'수업에서 5개 중 4개를 맞히면 10 NS, 문법에서 3개 중 2개를 맞히면 5 NS를 받아요. 수업과 규칙마다 한 번씩 보상을 받아요. 게임 참가비는 5 NS, 승리 보상은 10 NS예요.'
+};
+state.coins=Math.floor(state.coins);
+if(!state.wallet||!Array.isArray(state.wallet.entries)){
+ state.wallet={earned:0,spent:0,entries:[{amount:state.coins,reason:'opening',at:Date.now()}]};
+}
+for(const k of ['earned','spent'])if(!Number.isFinite(state.wallet[k])||state.wallet[k]<0)state.wallet[k]=0;
+let coinToastTimer=null;
+function changeCoins(amount,reason){
+ if(!Number.isSafeInteger(amount)||!amount||state.coins+amount<0)return false;
+ state.coins+=amount;
+ if(amount>0)state.wallet.earned+=amount;else state.wallet.spent-=amount;
+ state.wallet.entries.unshift({amount,reason,at:Date.now()});
+ state.wallet.entries=state.wallet.entries.slice(0,100);
+ save();
+ if(amount>0)showCoinReward(amount);
+ return true;
+}
+function showCoinReward(amount){
+ document.querySelector('.coin-toast')?.remove();clearTimeout(coinToastTimer);
+ const el=document.createElement('div');el.className='coin-toast';el.setAttribute('role','status');
+ el.innerHTML='<img src="ns-coin.webp" alt=""><b>+'+amount+' NS</b>';
+ document.body.appendChild(el);coinToastTimer=setTimeout(()=>el.remove(),2600);
+}
+function walletPanel(){
+ const l=wl(),w=state.wallet;
+ const entries=w.entries.filter(e=>e&&Number.isFinite(e.amount)&&Number.isFinite(e.at)).slice(0,30);
+ const date=at=>{try{return new Intl.DateTimeFormat(state.ui,{day:'numeric',month:'short',year:'numeric'}).format(at)}catch{return ''}};
+ return '<section class="wallet-panel"><div class="wallet-hero"><img src="ns-coin.webp" alt="NS"><div><span>'+esc(l.balance)+'</span><h2>'+state.coins+' NS</h2><p>'+esc(l.tip)+'</p></div></div>'+
+ '<div class="wallet-totals"><div><span>'+esc(l.earned)+'</span><b>'+w.earned+' NS</b></div><div><span>'+esc(l.spent)+'</span><b>'+w.spent+' NS</b></div></div>'+
+ '<p class="wallet-rules">'+esc(walletRules[state.ui]||walletRules.kk)+'</p><h3>'+esc(l.history)+'</h3><div class="wallet-history">'+(entries.length?entries.map(e=>'<div><img src="ns-coin.webp" alt=""><span><b>'+esc(l[e.reason]||l.opening)+'</b><small>'+esc(date(e.at))+'</small></span><strong class="'+(e.amount<0?'wallet-minus':'wallet-plus')+'">'+(e.reason==='opening'?'':e.amount>0?'+':'')+e.amount+' NS</strong></div>').join(''):'<p>'+esc(l.empty)+'</p>')+'</div></section>';
+}
+save();
 const shuffled=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const count=l=>sets.filter((_,i)=>state.completed[l+':'+i]).length;const total=()=>Object.keys(state.completed).length;const pct=()=>state.attempted?Math.round(state.correct/state.attempted*100):0;
 const nav=[['home','⌂'],['courses','▣'],['words','Aa'],['game','✦'],['progress','◈'],['profile','◎']];
 function go(p){location.hash=p;if(location.hash==='#'+p)render()}
-function header(page){const activeNav=['lesson','quiz','grammar'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',t('coins')+' — '+t('accuracy'));$('#crumb').textContent=t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
+function header(page){const activeNav=['lesson','quiz','grammar'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',wl().title);$('#crumb').textContent=t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
 function courseCard(l){const d=languages[l],n=count(l);return '<article class="course"><div class="course-top"><span class="language-mark" aria-label="'+d.native+'">'+l.toUpperCase()+'</span><span class="level">A1</span></div><div><h3>'+t(d.key)+'</h3><p class="muted">'+d.native+' · '+sets.length+' '+t('lessons')+'</p></div><div class="progress"><div style="width:'+n/sets.length*100+'%"></div></div><p class="muted">'+n+'/'+sets.length+' '+t('complete')+'</p><button class="secondary" data-course="'+l+'">'+t(n?'continue':'start')+'</button></article>'}
 function metrics(){return '<div class="stat-grid"><div class="metric"><b>'+state.coins+'</b><span>'+t('coins')+'</span></div><div class="metric"><b>'+total()+'</b><span>'+t('done')+'</span></div><div class="metric"><b>'+pct()+'%</b><span>'+t('accuracy')+'</span></div></div>'}
 function landingBlocks(){return '<section class="value-block"><div><span class="eyebrow">NEW STEP · A1</span><h2>'+lc('why')+'</h2><p>'+lc('whyText')+'</p></div><a class="primary" href="#courses">'+t('begin')+'</a></section><section class="steps-block"><div class="section-head"><h2>'+lc('stepsTitle')+'</h2></div><div class="steps-grid"><article><span>01</span><h3>'+lc('step1')+'</h3><p>'+lc('step1Text')+'</p></article><article><span>02</span><h3>'+lc('step2')+'</h3><p>'+lc('step2Text')+'</p></article><article><span>03</span><h3>'+lc('step3')+'</h3><p>'+lc('step3Text')+'</p></article></div></section><section class="pricing-card"><div><span class="eyebrow">NEW STEP · FREE START</span><h2>'+lc('priceTitle')+'</h2><p>'+lc('priceText')+'</p></div><a class="primary" href="#courses">'+lc('priceButton')+'</a></section>'}
@@ -191,7 +236,7 @@ function gamePage(){if(!game)return '<section class="panel quiz"><h1 class="page
 function profilePage(){return '<h1 class="page-title">'+t('profile')+'</h1><div class="panel"><p class="notice">'+t('local')+'</p><form id="profileForm" class="profile-form"><label for="personName">'+t('name')+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+t('save')+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div><p class="muted">'+ac('lead')+'</p><button class="auth-link" data-go="register">'+ac('submit')+'</button></div>'}
 function registerPage(){return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+ac('title')+'</h1><p class="auth-lead">'+ac('lead')+'</p><form id="registerForm" class="auth-form"><label for="registerLogin">'+ac('login')+'</label><input id="registerLogin" name="login" autocomplete="username" required minlength="3"><label for="registerEmail">'+ac('email')+' <span class="optional">(optional)</span></label><input id="registerEmail" name="email" type="email" autocomplete="email"><p class="auth-hint">'+ac('emailNote')+'</p><label for="registerPassword">'+ac('password')+'</label><input id="registerPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><label for="registerConfirm">'+ac('confirm')+'</label><input id="registerConfirm" name="confirm" type="password" autocomplete="new-password" required minlength="8"><label for="registerPromo">'+ac('promo')+' <span class="optional">(optional)</span></label><input id="registerPromo" name="promo" autocomplete="off"><p class="auth-hint">'+ac('hint')+'</p><button class="auth-submit" type="submit">'+ac('submit')+'</button><div id="registerStatus" class="auth-status" role="status" aria-live="polite"></div></form><a class="auth-browse" href="#courses">'+t('all')+'</a></section></section>'}
 function trialPage(){const days=trialDaysLeft();return '<section class="trial-shell"><div class="trial-card"><div class="auth-mark">NEW STEP · A1</div><h1>'+ac('trialTitle')+'</h1><p>'+ (days?ac('trialLead'):ac('trialExpired')) +'</p><div class="trial-number">'+days+' <span>'+ac('trialDays')+'</span></div><a class="auth-submit trial-button" href="#courses">'+ac('trialButton')+'</a></div></section>'}
-function progressPage(){return '<h1 class="page-title">'+t('progress')+'</h1><div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
+function progressPage(){return '<h1 class="page-title">'+t('progress')+'</h1>'+walletPanel()+'<div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
 function render(){let p=location.hash.slice(1)||(state.registered?'home':'register');
  const grammarMatch=/^grammar-(\d+)$/.exec(p);
  if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false')}
@@ -220,16 +265,17 @@ if(d.grammarQuestion!==undefined&&grammarSession){
  const answers=grammarSession.answers;
  if(Object.keys(answers).length===3){
   const score=koreanGrammar[activeGrammar].questions.filter((q,i)=>answers[i]===q[1]).length;
-  if(score>=2){state.grammarCompleted={...(state.grammarCompleted||{}),[activeGrammar]:true};save()}
+  if(score>=2&&!(state.grammarCompleted||{})[activeGrammar]){state.grammarCompleted={...(state.grammarCompleted||{}),[activeGrammar]:true};changeCoins(5,'grammar');save()}
  }
  render();return;
 }
 if(b.id==='grammarRetry'){grammarSession=null;render();return}
 if(d.go){go(d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson');return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=languages[activeLang].tts;u.rate=.85;speechSynthesis.speak(u);return}
-if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;state.coins+=10;session.earned=true;save()}}}render();return}
-if(b.id==='startGame'){if(state.coins<5){$('#gameError').textContent=t('notEnough');return}state.coins-=5;save();const row=flags[Math.floor(Math.random()*flags.length)];game={row,options:shuffled([row,...shuffled(flags.filter(r=>r!==row)).slice(0,3)]),finished:false};render();return}if(d.flag!==undefined&&game&&!game.finished){game.win=game.options[Number(d.flag)]===game.row;game.finished=true;if(game.win)state.coins+=10;save();render()}
+if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;changeCoins(10,'lesson');session.earned=true;save()}}}render();return}
+if(b.id==='startGame'){if(state.coins<5){$('#gameError').textContent=t('notEnough');return}changeCoins(-5,'gameEntry');save();const row=flags[Math.floor(Math.random()*flags.length)];game={row,options:shuffled([row,...shuffled(flags.filter(r=>r!==row)).slice(0,3)]),finished:false};render();return}if(d.flag!==undefined&&game&&!game.finished){game.win=game.options[Number(d.flag)]===game.row;game.finished=true;if(game.win)changeCoins(10,'gameWin');save();render()}
 });
 render();
+
 
 
 
