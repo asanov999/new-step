@@ -191,6 +191,10 @@ const sourceStatus={},dictionaryIndexRows=[],dictionarySeen=new Set();
 let searchTimer=null;
 function indexPair(lang,word,translation){
  if(typeof word!=='string'||typeof translation!=='string'||!word.trim()||!translation.trim())return;
+ if(lang==='en'&&(!/[a-z]/i.test(word)||/[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(word)))return;
+ if(lang==='ru'&&(/[a-z]/i.test(word)||!/[А-Яа-яЁё]/.test(word)))return;
+ if(lang==='ru'&&translation.split(/\s+/).some(w=>/^[а-яё]{4,}(?:ая|ое|ый|ий|ого|ому|ться)$/iu.test(w)))return;
+ if(lang==='ko'&&!/[가-힣]/.test(word))return;
  const a=normalizeSearch(word),b=normalizeSearch(translation),id=lang+'|'+a+'|'+b;
  if(dictionarySeen.has(id))return;dictionarySeen.add(id);
  dictionaryIndexRows.push({lang,word,translation,a,b,short:lang==='en'?a.replace(/^(to|a|an|the) /,''):a});
