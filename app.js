@@ -46,7 +46,7 @@ if(typeof state.name!=='string'||state.name==='undefined'||state.name==='null')s
 if(!state.completed||typeof state.completed!=='object'||Array.isArray(state.completed))state.completed={};
 for(const key of ['coins','attempted','correct'])if(!Number.isFinite(state[key])||state[key]<0)state[key]=key==='coins'?20:0;
 const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered&&state.trialStartedAt&&trialDaysLeft()>0);
-let activeLang='en',activeTopic=0,session=null,game=null,wordQuery='';const searchSources={};const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
+let activeLang='en',activeTopic=0,session=null,game=null,wordQuery='',bookPairs=null,bookStatus='idle';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
 const shuffled=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const count=l=>sets.filter((_,i)=>state.completed[l+':'+i]).length;const total=()=>Object.keys(state.completed).length;const pct=()=>state.attempted?Math.round(state.correct/state.attempted*100):0;
 const nav=[['home','⌂'],['courses','▣'],['words','Aa'],['game','✦'],['progress','◈'],['profile','◎']];
@@ -64,43 +64,54 @@ function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="wo
 function lessonPage(){const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
 function wordsPage(){return title('words','wordIntro')+'<section class="dictionary-toolbar"><div><strong>'+t('dictionaryLabel')+'</strong><p>'+t('dictionarySource')+'</p></div><input id="wordSearch" type="search" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(wordQuery)+'"></section>'+tabs()+'<div id="dictionaryResults"></div><div id="dictionaryFullResults" class="dictionary-full-results"></div><p id="dictionaryEmpty" class="muted" role="status" hidden>'+t('dictionaryEmpty')+'</p><p id="dictionaryStatus" class="muted" role="status"></p>'}
 const searchMessages={
- kk:{loading:'Қосымша сөздік жүктелуде…',error:'Қосымша сөздік жүктелмеді. Қайта іздеп көріңіз.'},
- ru:{loading:'Загружается дополнительный словарь…',error:'Дополнительный словарь не загрузился. Повторите поиск.'},
- en:{loading:'Loading the reference dictionary…',error:'The reference dictionary could not be loaded. Try searching again.'},
- ko:{loading:'참고 자료를 불러오는 중…',error:'참고 자료를 불러오지 못했습니다. 다시 검색해 주세요.'}
+ kk:{loading:'Сөздер жүктелуде…',error:'Сөздік жүктелмеді. Қайта іздеп көріңіз.',pairs:'Кітаптағы сөздер қазақша–ағылшынша жұптармен көрсетіледі.',limited:'Бұл тілде әзірге оқу сөздері қолжетімді.'},
+ ru:{loading:'Загружаются пары слов…',error:'Словарь не загрузился. Повторите поиск.',pairs:'Слова из книги показаны в паре английский–казахский.',limited:'Для этого языка доступны учебные слова.'},
+ en:{loading:'Loading word pairs…',error:'The dictionary could not be loaded. Try again.',pairs:'Book entries are shown as English–Kazakh pairs.',limited:'Learning vocabulary is available for this language.'},
+ ko:{loading:'단어 쌍을 불러오는 중…',error:'사전을 불러오지 못했습니다. 다시 검색해 주세요.',pairs:'책의 단어는 영어–카자흐어 쌍으로 표시됩니다.',limited:'이 언어의 학습 단어를 검색할 수 있습니다.'}
 };
 function normalizeSearch(value){return String(value).normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim()}
+function rank(fields,q){return fields.some(v=>v===q)?0:fields.some(v=>v.startsWith(q))?1:2}
+const learningRows=[...new Map(sets.flat().map(row=>[row.join('|'),row])).values()];
+const learningHeads=new Set(learningRows.map(row=>normalizeSearch(row[0])));
 function matchingWords(query){
  const q=normalizeSearch(query);
- const all=[...new Map(sets.flat().map(row=>[row.join('|'),row])).values()];
- if(!q)return all;
- return all.map(row=>({row,fields:row.map(normalizeSearch)}))
+ if(!q)return learningRows;
+ return learningRows.map(row=>({row,fields:row.map(normalizeSearch)}))
  .filter(item=>item.fields.some(v=>v.includes(q)))
  .sort((a,b)=>rank(a.fields,q)-rank(b.fields,q)).map(item=>item.row);
 }
-function rank(fields,q){return fields.some(v=>v===q)?0:fields.some(v=>v.startsWith(q))?1:2}
-function loadSearchSource(file){
- if(searchSources[file])return searchSources[file];
- const entry=searchSources[file]={status:'loading',lines:[]};
- fetch(file).then(r=>{if(!r.ok)throw Error('Dictionary unavailable');return r.text()})
- .then(text=>{entry.lines=text.split(/\n+/).map(v=>v.trim().replace(/\s+/g,' ')).filter(v=>v.length>1&&v.length<=500).map(text=>({text,key:normalizeSearch(text)}));entry.status='ready';if($('#wordSearch'))updateWordSearch()})
- .catch(()=>{entry.status='error';if($('#wordSearch'))updateWordSearch()});
- return entry;
+function loadBookPairs(){
+ if(bookStatus!=='idle')return;
+ bookStatus='loading';
+ fetch('word-pairs.json?v=pairs-1').then(r=>{if(!r.ok)throw Error('Dictionary unavailable');return r.json()})
+ .then(rows=>{
+  if(!Array.isArray(rows))throw Error('Invalid dictionary');
+  bookPairs=rows.filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'&&!learningHeads.has(normalizeSearch(r[0])))
+   .map(([kk,en])=>({kk,en,keys:[normalizeSearch(kk),normalizeSearch(en),normalizeSearch(en).replace(/^to /,'')]}));
+  bookStatus='ready';if($('#wordSearch'))updateWordSearch();
+ }).catch(()=>{bookStatus='error';if($('#wordSearch'))updateWordSearch()});
+}
+function matchingBookPairs(q){
+ return (bookPairs||[]).filter(p=>p.keys.some(k=>k.includes(q)))
+ .sort((a,b)=>rank(a.keys,q)-rank(b.keys,q)).slice(0,60);
+}
+function bookWordList(rows){
+ return '<div class="words">'+rows.map(r=>'<div class="word"><b>'+esc(r.en)+' <small class="muted">EN</small></b><span>'+esc(r.kk)+' <small class="muted">KK</small></span><button class="speaker" title="'+esc(t('listen'))+'" aria-label="'+esc(t('listen'))+'" data-say="'+esc(r.en)+'">🔊</button></div>').join('')+'</div>';
 }
 function updateWordSearch(){
- const input=$('#wordSearch');if(!input)return;
+ if(!$('#wordSearch'))return;
  const q=normalizeSearch(wordQuery),rows=matchingWords(q);
- $('#dictionaryResults').innerHTML=wordList(rows);
+ $('#dictionaryResults').innerHTML=wordList(q?rows.slice(0,60):rows);
  const full=$('#dictionaryFullResults'),empty=$('#dictionaryEmpty'),status=$('#dictionaryStatus');
  full.innerHTML='';status.textContent='';empty.hidden=true;
  if(!q)return;
- const file=activeLang==='ko'?'korean-guide.txt':'dictionary.txt';
- const source=loadSearchSource(file);
  const messages=searchMessages[state.ui]||searchMessages.kk;
- if(source.status==='loading'){status.textContent=messages.loading;return}
- if(source.status==='error'){status.textContent=messages.error;empty.hidden=rows.length>0;return}
- const hits=source.lines.filter(line=>line.key.includes(q)).slice(0,40).map(line=>line.text);
- full.innerHTML=hits.map(line=>'<div class="dictionary-hit">'+esc(line)+'</div>').join('');
+ if(activeLang!=='en'){status.textContent=messages.limited;empty.hidden=rows.length>0;return}
+ if(bookStatus==='idle')loadBookPairs();
+ if(bookStatus==='loading'){status.textContent=messages.loading;return}
+ if(bookStatus==='error'){status.textContent=messages.error;empty.hidden=rows.length>0;return}
+ const hits=matchingBookPairs(q);
+ if(hits.length){full.innerHTML=bookWordList(hits);status.textContent=messages.pairs}
  empty.hidden=rows.length>0||hits.length>0;
 }
 
@@ -123,8 +134,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='profileForm'){e.prevent
 function handleWordInput(e){
  if(e.target.id!=='wordSearch')return;
  wordQuery=e.target.value;
- const file=activeLang==='ko'?'korean-guide.txt':'dictionary.txt';
- if(searchSources[file]?.status==='error')delete searchSources[file];
+ if(bookStatus==='error')bookStatus='idle';
  updateWordSearch();
 }
 document.addEventListener('input',handleWordInput);
@@ -136,5 +146,6 @@ if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!ses
 if(b.id==='startGame'){if(state.coins<5){$('#gameError').textContent=t('notEnough');return}state.coins-=5;save();const row=flags[Math.floor(Math.random()*flags.length)];game={row,options:shuffled([row,...shuffled(flags.filter(r=>r!==row)).slice(0,3)]),finished:false};render();return}if(d.flag!==undefined&&game&&!game.finished){game.win=game.options[Number(d.flag)]===game.row;game.finished=true;if(game.win)state.coins+=10;save();render()}
 });
 render();
+
 
 
