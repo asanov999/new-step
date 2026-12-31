@@ -112,3 +112,19 @@ body{background:var(--bg);line-height:1.5;font-family:"Noto Sans",Inter,ui-sans-
 .brand .brand-emblem{content:normal!important;width:min(190px,100%);height:100px;object-fit:contain;filter:none}
 .brand::after{content:none!important}
 
+
+/* Light page background and dark action buttons */
+:root{--bg:#fffdf7;--accent:#174b38;--accent-dark:#123c2e}
+body{background-color:var(--bg);background-image:radial-gradient(ellipse at 95% 0%,#eaf5e9 0%,transparent 43%),linear-gradient(155deg,#fffdf7 0%,#f8fbf4 75%);background-attachment:fixed}
+.primary,.secondary,.auth-submit,.auth-link,.trial-button,.tabs button,.speaker,.avatar,.option,.lesson-row button,.course button,.quiz-actions button,.close,.mobile-menu,#enterSite{
+  background:#174b38;color:#fff;border-color:#174b38;box-shadow:0 3px 9px #153e3020
+}
+.primary:hover,.secondary:hover,.auth-submit:hover,.auth-link:hover,.trial-button:hover,.tabs button:hover,.speaker:hover,.avatar:hover,.option:hover,.lesson-row button:hover,.course button:hover,.quiz-actions button:hover,.close:hover,.mobile-menu:hover,#enterSite:hover{background:#236448;color:#fff}
+.tabs button.active,.option.selected{background:#236448;color:#fff;border-color:#88b765}
+.option.correct{background:#dff5e3;color:#174b38;border-color:#579e65}
+.option.wrong{background:#ffebe7;color:#892e21;border-color:#c96b5d}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #528b30;outline-offset:3px}
+.splash-button span{background:#174b38;color:#fff}
+@media(max-width:760px){body{background-attachment:scroll}}
+
