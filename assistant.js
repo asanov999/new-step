@@ -13,12 +13,54 @@
  const advice={kk:['Күніне бірнеше сөзді қайталауға тырыс.','Сөздерді дауыстап айтып көр.','Қате жасау — үйренудің бір бөлігі!'],ru:['Повторяй несколько новых слов каждый день.','Попробуй произнести новые слова вслух.','Ошибки помогают учиться — попробуй ещё раз!'],en:['Review a few new words each day.','Try saying new words aloud.','Mistakes are part of learning!'],ko:['매일 새로운 단어를 복습해 보세요.','새 단어를 소리 내어 말해 보세요.','실수해도 괜찮아요!']};
  const moreLabels={kk:'Тағы кеңес',ru:'Ещё совет',en:'More advice',ko:'다른 조언'};
  let open=true, position=null, adviceIndex=0;
- function choice(){const el=document.createElement('div');el.className='choose-overlay';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');const c=copy();el.innerHTML='<section class="choose-panel"><h2>'+c.choose+'</h2><p>'+c.pick+'</p><div class="rabbit-choices">'+[1,2,3].map(n=>'<button class="rabbit-choice" data-rabbit="'+n+'"><span class="rabbit-image rabbit-'+n+'"></span><span>🐇 '+n+'</span></button>').join('')+'</div></section>';document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-rabbit]');if(b){setRabbit(b.dataset.rabbit);el.remove();open=true;draw()}});el.querySelector('button').focus()}
- function draw(){document.querySelector('.rabbit-helper')?.remove();const n=getRabbit();if(!n)return;const c=copy(),page=location.hash.slice(1)||'home',tip=c.tips[page]||c.tips.home;const el=document.createElement('div');el.className='rabbit-helper';el.innerHTML=(open?'<div class="rabbit-bubble"><button class="close-tip" aria-label="'+c.close+'">×</button><p>'+tip+'</p><button class="more-advice">'+moreLabels[getLanguage()]+'</button> · <button class="change-rabbit">'+c.change+'</button></div>':'')+'<button class="rabbit-avatar" aria-label="'+c.show+'"><span class="rabbit-image rabbit-'+n+'"></span></button>';document.body.appendChild(el);if(position){el.style.right='auto';el.style.bottom='auto';el.style.left=position.x+'px';el.style.top=position.y+'px';el.classList.add('rabbit-placed')}const avatar=el.querySelector('.rabbit-avatar');let drag=null, moved=false;avatar.addEventListener('pointerdown',e=>{if(e.button!==0)return;const r=el.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};moved=false;avatar.setPointerCapture(e.pointerId);el.classList.add('rabbit-dragging')});avatar.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)moved=true;if(!moved)return;const x=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,drag.left+dx));const y=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,drag.top+dy));position={x,y};el.style.right='auto';el.style.bottom='auto';el.style.left=x+'px';el.style.top=y+'px';el.classList.add('rabbit-placed')});avatar.addEventListener('pointerup',()=>{drag=null;el.classList.remove('rabbit-dragging')});avatar.addEventListener('pointercancel',()=>{drag=null;el.classList.remove('rabbit-dragging')});avatar.onclick=()=>{if(moved){moved=false;return}open=!open;draw()};el.querySelector('.close-tip')?.addEventListener('click',()=>{open=false;draw()});el.querySelector('.change-rabbit')?.addEventListener('click',choice);el.querySelector('.more-advice')?.addEventListener('click',()=>{const list=advice[getLanguage()]||advice.kk;el.querySelector('.rabbit-bubble p').textContent=list[adviceIndex++%list.length]})}
- function welcome(){const el=document.createElement('section');el.className='welcome-screen';let c=copy();el.innerHTML='<div class="welcome-inner"><div><div class="eyebrow">NEW STEP · LANGUAGE STUDIO</div><h1>'+c.welcome+'</h1><p>'+c.desc+'</p><button class="primary" id="enterSite">'+c.start+'</button></div><div class="welcome-art"><img src="rabbits.png" alt="NEW STEP"></div></div>';document.body.appendChild(el);el.querySelector('button').onclick=()=>{el.remove();try{sessionStorage.setItem('newstep-welcome','seen')}catch{}if(!getRabbit())choice();else draw()};el.querySelector('button').focus()}
- window.addEventListener('hashchange',()=>{open=true;draw();if(location.hash==='#trial'&&state.registered&&!getRabbit()&&!document.querySelector('.choose-overlay'))choice()});document.querySelector('#ui').addEventListener('change',draw);
- function splash(){const el=document.createElement('section');el.className='splash-screen';el.innerHTML='<button class="splash-button" aria-label="NEW STEP — бастау"><img src="newstep-logo-v2.webp" alt="NEW STEP"><span>Бастау · Начать</span></button>';document.body.appendChild(el);const b=el.querySelector('button');b.addEventListener('click',()=>{b.disabled=true;el.classList.add('splash-exit');go(state.registered?'home':'register');if(state.registered){if(!getRabbit())choice();else draw()}const finish=()=>el.remove();el.addEventListener('transitionend',finish,{once:true});setTimeout(finish,800)});b.focus()}
+
+ const pets=[['snezhok','Снежок'],['persik','Персик'],['siren','Сирень']];
+ const labels={
+ kk:{pet:'Қоян көмекші',feed:'Сәбіз беру',tip:'Кеңес',hide:'Жасыру',names:['Снежок','Персик','Сирень']},
+ ru:{pet:'Заяц-помощник',feed:'Угостить',tip:'Подсказка',hide:'Скрыть',names:['Снежок','Персик','Сирень']},
+ en:{pet:'Rabbit helper',feed:'Feed',tip:'Help',hide:'Hide',names:['Snowball','Peach','Lilac']},
+ ko:{pet:'토끼 도우미',feed:'당근 주기',tip:'도움말',hide:'숨기기',names:['스네жок','페르식','시렌']}
+ };
+ let entered=false,active=null,loader=null,fallback=null,version=0,tipOpen=false,controls=null,dialog=null;
+ const lang=()=>labels[getLanguage()]||labels.kk;
+ function selected(){try{const v=localStorage.getItem('newstep-pet-v2');if(pets.some(p=>p[0]===v))return v;const old=getRabbit();return pets[Number(old)-1]?.[0]||'snezhok'}catch{return 'snezhok'}}
+ function select(id){try{localStorage.setItem('newstep-pet-v2',id)}catch{}}
+ function stop(){version++;window.Krolik?.destroy?.();window.Krolik=null;loader?.remove();loader=null;fallback?.remove();fallback=null;document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());active=null;controls?.remove();controls=null;dialog?.remove();dialog=null}
+ function staticPet(id){fallback=document.createElement('button');fallback.className='pet-fallback';fallback.type='button';fallback.innerHTML='<img alt="" src="pet-'+id+'.webp">';fallback.setAttribute('aria-label',lang().feed);fallback.onclick=()=>{fallback.classList.remove('pet-fed');void fallback.offsetWidth;fallback.classList.add('pet-fed')};document.body.appendChild(fallback)}
+ function startPet(id){
+  stop();active=id;const current=version;
+  makeControls();
+  let gl=null;try{gl=document.createElement('canvas').getContext('webgl')}catch{}
+  if(!gl||matchMedia('(prefers-reduced-motion: reduce)').matches){staticPet(id);return}
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  loader=document.createElement('script');loader.src='krolik-'+id+'.js?v=interactive-pets';loader.dataset.size=String(innerWidth<600?105:135);
+  loader.onload=()=>{if(current!==version)return;if(!window.Krolik){document.querySelectorAll('.newstep-pet-render').forEach(e=>e.remove());staticPet(id)}};
+  loader.onerror=()=>{if(current===version)staticPet(id)};document.body.appendChild(loader);
+ }
+ function feedPet(){if(window.Krolik)window.Krolik.feed();else fallback?.click()}
+ function makeControls(){
+  controls?.remove();const c=copy(),l=lang(),page=location.hash.slice(1)||'home';
+  controls=document.createElement('div');controls.className='pet-control';
+  controls.innerHTML=(tipOpen?'<div class="pet-tip"><button class="pet-tip-close" aria-label="'+l.hide+'">×</button><p>'+(c.tips[page]||c.tips.home)+'</p><button class="pet-more">'+(moreLabels[getLanguage()]||moreLabels.kk)+'</button></div>':'')+
+  '<div class="pet-actions"><button class="pet-feed" title="'+l.feed+'" aria-label="'+l.feed+'">🥕</button><button class="pet-tip-toggle" title="'+l.tip+'" aria-label="'+l.tip+'">?</button><button class="pet-select">'+c.change+'</button></div>';
+  document.body.appendChild(controls);
+  controls.querySelector('.pet-feed').onclick=feedPet;
+  controls.querySelector('.pet-tip-toggle').onclick=()=>{tipOpen=!tipOpen;makeControls()};
+  controls.querySelector('.pet-tip-close')?.addEventListener('click',()=>{tipOpen=false;makeControls()});
+  controls.querySelector('.pet-select').onclick=choose;
+  controls.querySelector('.pet-more')?.addEventListener('click',()=>{const list=advice[getLanguage()]||advice.kk;controls.querySelector('p').textContent=list[adviceIndex++%list.length]});
+ }
+ function choose(){
+  dialog?.remove();const c=copy(),l=lang();dialog=document.createElement('dialog');dialog.className='pet-dialog';
+  dialog.innerHTML='<button class="pet-dialog-close" aria-label="'+c.close+'">×</button><h2>'+c.choose+'</h2><p>'+c.pick+'</p><div class="pet-choices">'+pets.map(([id],i)=>'<button data-pet="'+id+'" aria-pressed="'+(id===active)+'"><img src="pet-'+id+'.webp" alt=""><span>'+l.names[i]+'</span></button>').join('')+'</div>';
+  document.body.appendChild(dialog);const d=dialog;
+  d.querySelector('.pet-dialog-close').onclick=()=>d.close();
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-pet]');if(b){const id=b.dataset.pet;select(id);d.close();tipOpen=true;startPet(id)}});
+  d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null});d.showModal();
+ }
+ function sync(){if(!entered||document.body.classList.contains('auth-landing')){if(active)stop();return}if(!active)startPet(selected());else makeControls()}
+ window.addEventListener('hashchange',()=>{tipOpen=true;sync()});
+ document.querySelector('#ui').addEventListener('change',sync);
+ function splash(){const el=document.createElement('section');el.className='splash-screen';el.innerHTML='<button class="splash-button" aria-label="NEW STEP — бастау"><img src="newstep-logo-v2.webp" alt="NEW STEP"><span>Бастау · Начать</span></button>';document.body.appendChild(el);const b=el.querySelector('button');b.addEventListener('click',()=>{b.disabled=true;el.classList.add('splash-exit');entered=true;go(state.registered?'home':'register');sync();const finish=()=>el.remove();el.addEventListener('transitionend',finish,{once:true});setTimeout(finish,800)});b.focus()}
  splash();
 })();
-
-
