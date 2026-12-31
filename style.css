@@ -128,3 +128,23 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .splash-button span{background:#174b38;color:#fff}
 @media(max-width:760px){body{background-attachment:scroll}}
 
+
+/* Registration is the first screen after the brand splash */
+body.auth-landing{display:block}
+.auth-landing .sidebar,.auth-landing .rabbit-helper{display:none}
+.auth-landing main{max-width:none;padding:0 20px;margin:0 auto}
+.auth-landing main>header{height:64px;border:0;justify-content:flex-end}
+.auth-landing main>header>div:first-child,.auth-landing .tools .coin,.auth-landing .avatar,.auth-landing footer{display:none}
+.auth-landing #view{padding:0;min-height:0}
+.auth-landing .auth-shell{min-height:calc(100dvh - 84px);padding:16px 0 36px;background:transparent}
+.auth-landing .auth-card{width:min(470px,100%);padding:clamp(22px,4vw,38px);border:1px solid #d7e6d8;background:#fff;box-shadow:0 18px 55px #174b3818;text-align:left}
+.auth-logo{display:block;width:148px;height:92px;object-fit:contain;object-position:left center;margin:-8px 0 8px}
+.auth-landing .auth-card h1{margin:8px 0;color:#174b38}
+.auth-landing .auth-card .auth-lead{margin:0 0 20px;color:#53685d}
+.auth-landing .auth-form{gap:8px}
+.auth-landing .auth-form input{background:#fbfdf9;border-color:#ceded1;color:#173b2c}
+.auth-landing .auth-form input:focus{border-color:#398260;box-shadow:0 0 0 3px #87bf9c33}
+.auth-landing .auth-submit{width:100%;margin-top:8px}
+.auth-browse{display:block;text-align:center;margin-top:12px;color:#174b38;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){.auth-landing main{padding:0 12px}.auth-landing .auth-shell{padding:4px 0 20px}.auth-logo{height:74px;width:124px}}
+
