@@ -193,3 +193,11 @@ body.auth-landing{display:block}
 .living-emotion:empty{display:none}
 .auth-landing .living-pet{z-index:24}
 @media(max-width:600px){.auth-landing .living-pet{opacity:.95}}
+
+
+/* Dictionary visibility and keyboard navigation */
+#dictionaryEmpty[hidden],.word[hidden]{display:none!important}
+#dictionaryStatus:empty,.dictionary-full-results:empty{display:none}
+.dictionary-hit{overflow-wrap:anywhere}
+#wordSearch{min-width:0}
+@media(max-width:760px){.tabs{flex-wrap:wrap}.dictionary-toolbar input{font-size:16px}}
