@@ -88,3 +88,15 @@ body{background:var(--bg);line-height:1.5;font-family:"Noto Sans",Inter,ui-sans-
 .trial-shell{min-height:calc(100vh - 142px);display:grid;place-items:center;padding:30px;background:linear-gradient(135deg,#eaf3ff,#f6f8fc)}.trial-card{width:min(520px,100%);padding:38px 32px;text-align:center;background:#fff;border:1px solid #d9e5f5;border-radius:26px;box-shadow:0 22px 60px #163d7220}.trial-card h1{margin:18px 0 8px;color:#163d72}.trial-card p{color:#61748e}.trial-number{margin:22px 0;color:#216bb3;font-size:58px;font-weight:900;line-height:1}.trial-number span{display:block;margin-top:8px;color:#6d8098;font-size:15px;font-weight:700}.trial-button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px;padding:0 20px}
 
 .hero h1{color:#fff}
+
+/* Supplied NEW STEP artwork */
+.brand{align-items:center;padding:10px 12px;background:#f1fff2;border-radius:0 0 18px 18px}
+.brand .brand-emblem{content:normal!important;width:min(190px,100%);height:96px;object-fit:contain;filter:none}
+.brand::after{content:none!important}
+.nav-item .nav-icon{width:34px;height:34px;flex:0 0 34px;background-color:#e8f9d9;background-image:url('newstep-icons.webp');background-repeat:no-repeat;background-size:400% 300%;border-radius:8px;mix-blend-mode:normal}
+.nav-item:nth-child(1) .nav-icon{background-position:0% 0%}
+.nav-item:nth-child(2) .nav-icon{background-position:33.333% 0%}
+.nav-item:nth-child(3) .nav-icon{background-position:66.667% 0%}
+.nav-item:nth-child(4) .nav-icon{background-position:100% 50%}
+.nav-item:nth-child(5) .nav-icon{background-position:0% 100%}
+.nav-item:nth-child(6) .nav-icon{background-position:100% 100%}
