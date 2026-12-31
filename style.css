@@ -69,7 +69,7 @@ header{border-color:#e3e8f1}.coin{background:#fff8dc;border-color:#f3df95;color:
 .dictionary-toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:17px 20px;margin:0 0 16px;border-radius:17px;background:#fff}.dictionary-toolbar strong{font-size:18px}.dictionary-toolbar p{margin:4px 0 0;color:var(--muted);font-size:13px}.dictionary-toolbar input{width:min(360px,100%);border:1px solid #dbe3f0;border-radius:12px;padding:12px 14px;background:#f8faff;color:var(--text);outline:none}.dictionary-toolbar input:focus{border-color:#90ad3b;box-shadow:0 0 0 4px #c8f45b44}
 .dictionary-full-results{display:grid;gap:8px;margin-top:14px}.dictionary-hit{padding:12px 15px;border:1px solid #e3e8f1;border-radius:12px;background:#fff;color:#344564;font-size:14px;line-height:1.45;white-space:pre-wrap}
 .rabbit-bubble{box-shadow:0 12px 28px #17255420}.welcome-screen{background:linear-gradient(135deg,#f6f8fc,#eaf2ff)}.choose-panel{box-shadow:0 24px 80px #17255433}
-.brand{flex-direction:column;align-items:flex-start;gap:4px}.brand-emblem{content:url('newstep-mark.webp');width:170px;height:104px;object-fit:contain;object-position:center;filter:drop-shadow(0 5px 12px #07112e66)}.brand::after{content:'NEW STEP';color:#fff;font-size:20px;font-weight:900;letter-spacing:1.4px;line-height:1;margin:0 0 2px 3px}
+.brand{flex-direction:column;align-items:flex-start;gap:4px}.brand-emblem{content:url('newstep-logo-v2.webp');width:170px;height:104px;object-fit:contain;object-position:center;filter:drop-shadow(0 5px 12px #07112e66)}.brand::after{content:'NEW STEP';color:#fff;font-size:20px;font-weight:900;letter-spacing:1.4px;line-height:1;margin:0 0 2px 3px}
 .nav-icon{width:30px;height:30px;flex-basis:30px;background-size:384px 256px;image-rendering:auto}
 .nav-item:nth-child(1) .nav-icon{background-position:-18px -104px}.nav-item:nth-child(2) .nav-icon{background-position:-80px -104px}.nav-item:nth-child(3) .nav-icon{background-position:-138px -104px}.nav-item:nth-child(4) .nav-icon{background-position:-200px -104px}.nav-item:nth-child(5) .nav-icon{background-position:-264px -104px}.nav-item:nth-child(6) .nav-icon{background-position:-324px -104px}
 @media(max-width:600px){.dictionary-toolbar{align-items:stretch;flex-direction:column}.dictionary-toolbar input{width:100%}}
@@ -100,3 +100,15 @@ body{background:var(--bg);line-height:1.5;font-family:"Noto Sans",Inter,ui-sans-
 .nav-item:nth-child(4) .nav-icon{background-position:100% 50%}
 .nav-item:nth-child(5) .nav-icon{background-position:0% 100%}
 .nav-item:nth-child(6) .nav-icon{background-position:100% 100%}
+
+/* Individual navigation artwork */
+.sidebar .nav-item .nav-icon{display:inline-block;width:36px;height:36px;flex:0 0 36px;background-color:#e7f6df;background-size:100% 100%;background-repeat:no-repeat;background-position:center!important;border-radius:9px;font-size:0;mix-blend-mode:normal}
+.sidebar .nav-item:nth-child(1) .nav-icon{background-image:url('ns-icon-home.png')}
+.sidebar .nav-item:nth-child(2) .nav-icon{background-image:url('ns-icon-courses.png')}
+.sidebar .nav-item:nth-child(3) .nav-icon{background-image:url('ns-icon-dictionary.png')}
+.sidebar .nav-item:nth-child(4) .nav-icon{background-image:url('ns-icon-games.png')}
+.sidebar .nav-item:nth-child(5) .nav-icon{background-image:url('ns-icon-achievements.png')}
+.sidebar .nav-item:nth-child(6) .nav-icon{background-image:url('ns-icon-profile.png')}
+.brand .brand-emblem{content:normal!important;width:min(190px,100%);height:100px;object-fit:contain;filter:none}
+.brand::after{content:none!important}
+
