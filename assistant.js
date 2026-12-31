@@ -147,7 +147,8 @@
  }
  window.addEventListener('hashchange',()=>{tipOpen=true;sync()});
  document.querySelector('#ui').addEventListener('change',sync);
- function splash(){const el=document.createElement('section');el.className='splash-screen';el.innerHTML='<button class="splash-button" aria-label="NEW STEP — бастау"><img src="newstep-logo-v2.webp" alt="NEW STEP"><span>Бастау · Начать</span></button>';document.body.appendChild(el);const b=el.querySelector('button');b.addEventListener('click',()=>{b.disabled=true;el.classList.add('splash-exit');entered=true;go(state.registered?'home':'register');sync();const finish=()=>el.remove();el.addEventListener('transitionend',finish,{once:true});setTimeout(finish,800)});b.focus()}
+ function splash(){const el=document.createElement('section');el.className='splash-screen';el.innerHTML='<button class="splash-button" aria-label="NEW STEP — бастау"><img src="newstep-logo-v2.webp" alt="NEW STEP"><span>Бастау · Начать</span></button>';document.body.appendChild(el);const b=el.querySelector('button');b.addEventListener('click',()=>{b.disabled=true;el.classList.add('splash-exit');entered=true;const requested=location.hash.slice(1);const publicPages=['courses','words','game','progress','profile','register','trial'];const allowed=publicPages.includes(requested)||(state.registered&&['home','lesson','quiz'].includes(requested));go(allowed?requested:(state.registered?'home':'register'));sync();const finish=()=>el.remove();el.addEventListener('transitionend',finish,{once:true});setTimeout(finish,800)});b.focus()}
  splash();
 })();
+
 
