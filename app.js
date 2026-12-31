@@ -51,17 +51,87 @@ const shuffled=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.flo
 const count=l=>sets.filter((_,i)=>state.completed[l+':'+i]).length;const total=()=>Object.keys(state.completed).length;const pct=()=>state.attempted?Math.round(state.correct/state.attempted*100):0;
 const nav=[['home','⌂'],['courses','▣'],['words','Aa'],['game','✦'],['progress','◈'],['profile','◎']];
 function go(p){location.hash=p;if(location.hash==='#'+p)render()}
-function header(page){const activeNav=['lesson','quiz'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',t('coins')+' — '+t('accuracy'));$('#crumb').textContent=t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
+function header(page){const activeNav=['lesson','quiz','grammar'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',t('coins')+' — '+t('accuracy'));$('#crumb').textContent=t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
 function courseCard(l){const d=languages[l],n=count(l);return '<article class="course"><div class="course-top"><span class="language-mark" aria-label="'+d.native+'">'+l.toUpperCase()+'</span><span class="level">A1</span></div><div><h3>'+t(d.key)+'</h3><p class="muted">'+d.native+' · '+sets.length+' '+t('lessons')+'</p></div><div class="progress"><div style="width:'+n/sets.length*100+'%"></div></div><p class="muted">'+n+'/'+sets.length+' '+t('complete')+'</p><button class="secondary" data-course="'+l+'">'+t(n?'continue':'start')+'</button></article>'}
 function metrics(){return '<div class="stat-grid"><div class="metric"><b>'+state.coins+'</b><span>'+t('coins')+'</span></div><div class="metric"><b>'+total()+'</b><span>'+t('done')+'</span></div><div class="metric"><b>'+pct()+'%</b><span>'+t('accuracy')+'</span></div></div>'}
 function landingBlocks(){return '<section class="value-block"><div><span class="eyebrow">NEW STEP · A1</span><h2>'+lc('why')+'</h2><p>'+lc('whyText')+'</p></div><a class="primary" href="#courses">'+t('begin')+'</a></section><section class="steps-block"><div class="section-head"><h2>'+lc('stepsTitle')+'</h2></div><div class="steps-grid"><article><span>01</span><h3>'+lc('step1')+'</h3><p>'+lc('step1Text')+'</p></article><article><span>02</span><h3>'+lc('step2')+'</h3><p>'+lc('step2Text')+'</p></article><article><span>03</span><h3>'+lc('step3')+'</h3><p>'+lc('step3Text')+'</p></article></div></section><section class="pricing-card"><div><span class="eyebrow">NEW STEP · FREE START</span><h2>'+lc('priceTitle')+'</h2><p>'+lc('priceText')+'</p></div><a class="primary" href="#courses">'+lc('priceButton')+'</a></section>'}
 function home(){return '<h2 class="greeting">'+t('greeting')+', '+esc(state.name||t('user'))+'!</h2><section class="hero"><div class="hero-content"><div class="eyebrow">NEW STEP · LANGUAGE STUDIO</div><h1>'+t('hero').replace('\n','<br>')+'</h1><p>'+t('sub')+'</p><a href="#courses" class="primary">'+t('begin')+'</a></div><div class="hero-art" aria-hidden="true"><div class="orb"><span>✳</span></div><div class="floating f1">Hello!</div><div class="floating f2">안녕!</div><div class="floating f3">Сәлем!</div></div></section><div class="section-head"><h2>'+t('choose')+'</h2><a href="#courses">'+t('all')+'</a></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'+landingBlocks()+'<div class="section-head"><h2>'+t('daily')+'</h2></div><div class="bottom-grid"><section class="panel"><h3>'+t('study')+'</h3>'+metrics()+'</section><section class="panel"><h3>🌍 '+t('flag')+'</h3><p class="muted">'+t('flagdesc')+'</p><a class="primary" href="#game">'+t('play')+'</a></section></div>'}
 function tabs(){return '<div class="tabs">'+Object.entries(languages).map(([l,d])=>'<button class="'+(activeLang===l?'active':'')+'" aria-pressed="'+(activeLang===l)+'" data-lang="'+l+'">'+t(d.key)+'</button>').join('')+'</div>'}
 function title(k,desc){return '<h1 class="page-title">'+t(k)+'</h1><p class="page-intro">'+t(desc)+'</p>'}
-function coursePage(){return title('courses','chooseLesson')+'<div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div><div class="section-head"><h2>'+t('lessons').replace(/^./,x=>x.toUpperCase())+' · A1</h2></div>'+tabs()+'<div class="lesson-list">'+sets.map((s,i)=>'<article class="lesson-row"><div><h3>'+(state.completed[activeLang+':'+i]?'✓ ':'')+t('lesson')+' '+(i+1)+' · '+t('topics')[i]+'</h3><p class="muted">5 '+(state.ui==='kk'?'сөз':state.ui==='ru'?'слов':state.ui==='ko'?'단어':'words')+'</p></div><button class="primary" data-topic="'+i+'">'+t('start')+'</button></article>').join('')+'</div>'}
+function coursePage(){return title('courses','chooseLesson')+'<div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div><div class="section-head"><h2>'+t('lessons').replace(/^./,x=>x.toUpperCase())+' · A1</h2></div>'+tabs()+(activeLang==='ko'?grammarIndex():'')+'<div class="lesson-list">'+sets.map((s,i)=>'<article class="lesson-row"><div><h3>'+(state.completed[activeLang+':'+i]?'✓ ':'')+t('lesson')+' '+(i+1)+' · '+t('topics')[i]+'</h3><p class="muted">5 '+(state.ui==='kk'?'сөз':state.ui==='ru'?'слов':state.ui==='ko'?'단어':'words')+'</p></div><button class="primary" data-topic="'+i+'">'+t('start')+'</button></article>').join('')+'</div>'}
 function gloss(row){return row[cols[state.ui===activeLang?'kk':state.ui]]}
 function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="word" data-search="'+esc(r.join(' ')).toLowerCase()+'"><b>'+esc(r[cols[activeLang]])+'</b><span>'+esc(gloss(r))+'</span><button class="speaker" title="'+t('listen')+'" aria-label="'+t('listen')+'" data-say="'+esc(r[cols[activeLang]])+'">🔊</button></div>').join('')+'</div>'}
-function lessonPage(){const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
+
+const grammarLabels={
+ ru:{title:'Грамматика корейского',intro:'14 правил из справочника с примерами и практикой.',practice:'Практика',example:'Пример',rule:'Правило',check:'Проверка',correct:'Верно!',incorrect:'Правильный ответ',retry:'Повторить',next:'Следующее правило',back:'Все курсы',done:'Выполнено',score:'Правильных ответов',finish:'Ответьте на все три вопроса.',generic:'Объяснение'},
+ kk:{title:'Корей грамматикасы',intro:'Анықтамалықтағы 14 ереже, мысалдар және жаттығулар.',practice:'Жаттығу',example:'Мысал',rule:'Ереже',check:'Тексеру',correct:'Дұрыс!',incorrect:'Дұрыс жауап',retry:'Қайталау',next:'Келесі ереже',back:'Барлық курстар',done:'Орындалды',score:'Дұрыс жауаптар',finish:'Үш сұраққа да жауап беріңіз.',generic:'Түсіндірме'},
+ en:{title:'Korean grammar',intro:'14 rules with examples and practice from the guide.',practice:'Practice',example:'Example',rule:'Rule',check:'Check',correct:'Correct!',incorrect:'Correct answer',retry:'Try again',next:'Next rule',back:'All courses',done:'Completed',score:'Correct answers',finish:'Answer all three questions.',generic:'Explanation'},
+ ko:{title:'한국어 문법',intro:'예문과 연습이 포함된 14개 문법 규칙입니다.',practice:'연습',example:'예문',rule:'규칙',check:'확인',correct:'정답입니다!',incorrect:'정답',retry:'다시 하기',next:'다음 규칙',back:'모든 코스',done:'완료',score:'정답 수',finish:'세 문제에 모두 답하세요.',generic:'설명'}
+};
+const grammarPromptTranslations={
+ 'Друг тоже пришёл.':['Досым да келді.','A friend came too.','친구도 왔어요.'],
+ 'Дайте и воды.':['Су да беріңіз.','Please give me some water too.','물도 주세요.'],
+ 'Я тоже ученик.':['Мен де оқушымын.','I am a student too.','저도 학생이에요.'],
+ 'Кошки нет дома.':['Мысық үйде жоқ.','The cat is not at home.','고양이가 집에 없어요.'],
+ 'Стул есть в комнате.':['Бөлмеде орындық бар.','There is a chair in the room.','방에 의자가 있어요.'],
+ 'Я не учитель.':['Мен мұғалім емеспін.','I am not a teacher.','저는 선생님이 아니에요.'],
+ 'хочу поесть':['Тамақ жегім келеді','I want to eat','먹고 싶어요'],
+ 'хочу посмотреть':['Көргім келеді','I want to see','보고 싶어요'],
+ 'хочу отдохнуть':['Демалғым келеді','I want to rest','쉬고 싶어요'],
+ 'не иду':['Бармаймын','I do not go','가지 않아요'],
+ 'не ем':['Жемеймін','I do not eat','먹지 않아요'],
+ 'не хороший':['Жақсы емес','Not good','좋지 않아요'],
+ 'могу пойти':['Бара аламын','I can go','갈 수 있어요'],
+ 'могу поесть':['Тамақ жей аламын','I can eat','먹을 수 있어요'],
+ 'Не могу пойти.':['Бара алмаймын.','I cannot go.','갈 수 없어요.'],
+ 'Из-за дождя не пошёл.':['Жаңбырдан бара алмадым.','I could not go because of rain.','비 때문에 못 갔어요.'],
+ 'Занят из-за работы.':['Жұмысқа байланысты бос емеспін.','I am busy because of work.','일 때문에 바빠요.'],
+ 'Из-за времени опоздал.':['Уақытқа байланысты кешіктім.','I was late because of time.','시간 때문에 늦었어요.']
+};
+let activeGrammar=0,grammarSession=null;
+const grammarLabelsNow=()=>grammarLabels[state.ui]||grammarLabels.kk;
+const grammarText=(a)=>a[({ru:0,kk:1,en:2,ko:3})[state.ui]??1];
+function grammarTitle(i){return grammarText(koreanGrammar[i].title)}
+function grammarPrompt(text){
+ if(state.ui==='ru')return text;
+ for(const [ru,tr] of Object.entries(grammarPromptTranslations)){
+  const i=({kk:0,en:1,ko:2})[state.ui];if(i!==undefined)text=text.replace(ru,tr[i]);
+ }
+ return text;
+}
+function grammarIndex(){
+ const l=grammarLabelsNow();
+ return '<details class="grammar-index" open><summary>'+esc(l.title)+'</summary><p class="muted">'+esc(l.intro)+'</p><div class="grammar-grid">'+koreanGrammar.map((g,i)=>'<a class="grammar-link" href="#grammar-'+(i+1)+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+esc(grammarTitle(i))+'</b>'+((state.grammarCompleted||{})[i]?'<small>✓ '+esc(l.done)+'</small>':'')+'</a>').join('')+'</div></details>';
+}
+function grammarExplain(i){
+ const g=koreanGrammar[i],l=grammarLabelsNow(),example=g.example[({ru:1,kk:2,en:3,ko:0})[state.ui]??2];
+ return '<section class="grammar-explain"><span class="guide-label">'+esc(l.rule)+'</span><h2>'+esc(grammarTitle(i))+'</h2><p>'+esc(grammarText(g.rule))+'</p><div class="grammar-example"><b>'+esc(l.example)+'</b><p lang="ko">'+esc(g.example[0])+'</p>'+(state.ui==='ko'?'':'<p>'+esc(example)+'</p>')+'</div></section>';
+}
+function ensureGrammarSession(i){
+ if(grammarSession?.id===i)return;
+ grammarSession={id:i,answers:{},options:koreanGrammar[i].questions.map(q=>shuffled([q[1],q[2],q[3]]))};
+}
+function grammarPage(){
+ const i=activeGrammar,l=grammarLabelsNow(),g=koreanGrammar[i];ensureGrammarSession(i);
+ const answered=Object.keys(grammarSession.answers).length;
+ const score=g.questions.filter((q,j)=>grammarSession.answers[j]===q[1]).length;
+ return '<button class="secondary" data-go="courses">'+esc(l.back)+'</button><div class="section-head"><h1>'+esc(l.title)+' · '+(i+1)+'</h1></div>'+grammarExplain(i)+
+ '<section class="grammar-practice"><h2>'+esc(l.practice)+'</h2>'+g.questions.map((q,j)=>{
+  const chosen=grammarSession.answers[j],checked=chosen!==undefined;
+  return '<article class="grammar-question"><h3>'+(j+1)+'. '+esc(grammarPrompt(q[0]))+'</h3><div class="options">'+grammarSession.options[j].map((v,k)=>'<button class="option '+(checked?(v===q[1]?'correct':v===chosen?'wrong':''):'')+'" data-grammar-question="'+j+'" data-grammar-option="'+k+'" '+(checked?'disabled':'')+'>'+esc(v)+'</button>').join('')+'</div>'+
+ (checked?'<p class="grammar-feedback" role="status"><b>'+esc(chosen===q[1]?l.correct:l.incorrect+': '+q[1])+'</b> '+esc(state.ui==='ru'?q[4]:state.ui==='kk'?q[5]:grammarText(g.rule))+'</p>':'')+'</article>';
+ }).join('')+
+ '<div class="grammar-summary" role="status">'+(answered===3?esc(l.score)+': '+score+'/3':esc(l.finish))+'</div>'+
+ '<div class="quiz-actions"><button class="secondary" id="grammarRetry">'+esc(l.retry)+'</button>'+
+ (i+1<koreanGrammar.length?'<a class="primary" href="#grammar-'+(i+2)+'">'+esc(l.next)+'</a>':'')+'</div></section>';
+}
+function koreanLessonPage(){
+ const l=grammarLabelsNow(),i=activeTopic;
+ return '<button class="secondary" data-go="courses">'+esc(l.back)+'</button><div class="section-head"><h1>'+esc(t('lesson'))+' '+(i+1)+'</h1></div>'+
+ grammarExplain(i)+'<div class="section-head"><a class="primary" href="#grammar-'+(i+1)+'">'+esc(l.practice)+'</a></div>'+
+ wordList(sets[i])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>';
+}
+function lessonPage(){if(activeLang==='ko')return koreanLessonPage();const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
 function wordsPage(){return title('words','wordIntro')+'<section class="dictionary-toolbar"><div><strong>'+t('dictionaryLabel')+'</strong><p>'+t('dictionarySource')+'</p></div><input id="wordSearch" type="search" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(wordQuery)+'"></section>'+tabs()+'<div id="dictionaryResults"></div><div id="dictionaryFullResults" class="dictionary-full-results"></div><p id="dictionaryEmpty" class="muted" role="status" hidden>'+t('dictionaryEmpty')+'</p><p id="dictionaryStatus" class="muted" role="status"></p>'}
 const searchMessages={
  kk:{loading:'Сөздер жүктелуде…',error:'Сөздік жүктелмеді. Қайта іздеп көріңіз.',pairs:'Кітаптағы сөздер қазақша–ағылшынша жұптармен көрсетіледі.',limited:'Бұл тілде әзірге оқу сөздері қолжетімді.'},
@@ -122,7 +192,9 @@ function profilePage(){return '<h1 class="page-title">'+t('profile')+'</h1><div 
 function registerPage(){return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+ac('title')+'</h1><p class="auth-lead">'+ac('lead')+'</p><form id="registerForm" class="auth-form"><label for="registerLogin">'+ac('login')+'</label><input id="registerLogin" name="login" autocomplete="username" required minlength="3"><label for="registerEmail">'+ac('email')+' <span class="optional">(optional)</span></label><input id="registerEmail" name="email" type="email" autocomplete="email"><p class="auth-hint">'+ac('emailNote')+'</p><label for="registerPassword">'+ac('password')+'</label><input id="registerPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><label for="registerConfirm">'+ac('confirm')+'</label><input id="registerConfirm" name="confirm" type="password" autocomplete="new-password" required minlength="8"><label for="registerPromo">'+ac('promo')+' <span class="optional">(optional)</span></label><input id="registerPromo" name="promo" autocomplete="off"><p class="auth-hint">'+ac('hint')+'</p><button class="auth-submit" type="submit">'+ac('submit')+'</button><div id="registerStatus" class="auth-status" role="status" aria-live="polite"></div></form><a class="auth-browse" href="#courses">'+t('all')+'</a></section></section>'}
 function trialPage(){const days=trialDaysLeft();return '<section class="trial-shell"><div class="trial-card"><div class="auth-mark">NEW STEP · A1</div><h1>'+ac('trialTitle')+'</h1><p>'+ (days?ac('trialLead'):ac('trialExpired')) +'</p><div class="trial-number">'+days+' <span>'+ac('trialDays')+'</span></div><a class="auth-submit trial-button" href="#courses">'+ac('trialButton')+'</a></div></section>'}
 function progressPage(){return '<h1 class="page-title">'+t('progress')+'</h1><div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
-function render(){let p=location.hash.slice(1)||(state.registered?'home':'register');if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false')}
+function render(){let p=location.hash.slice(1)||(state.registered?'home':'register');
+ const grammarMatch=/^grammar-(\d+)$/.exec(p);
+ if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false')}
 window.addEventListener('hashchange',render);
 $('#ui').addEventListener('change',e=>{state.ui=e.target.value;save();render()});
 $('#profileButton').addEventListener('click',()=>go('profile'));
@@ -141,11 +213,24 @@ document.addEventListener('input',handleWordInput);
 document.addEventListener('search',handleWordInput);
 document.addEventListener('compositionend',handleWordInput);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.grammarQuestion!==undefined&&grammarSession){
+ const j=Number(d.grammarQuestion),k=Number(d.grammarOption),q=koreanGrammar[activeGrammar].questions[j];
+ if(!q||grammarSession.answers[j]!==undefined)return;
+ grammarSession.answers[j]=grammarSession.options[j][k];
+ const answers=grammarSession.answers;
+ if(Object.keys(answers).length===3){
+  const score=koreanGrammar[activeGrammar].questions.filter((q,i)=>answers[i]===q[1]).length;
+  if(score>=2){state.grammarCompleted={...(state.grammarCompleted||{}),[activeGrammar]:true};save()}
+ }
+ render();return;
+}
+if(b.id==='grammarRetry'){grammarSession=null;render();return}
 if(d.go){go(d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson');return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=languages[activeLang].tts;u.rate=.85;speechSynthesis.speak(u);return}
 if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;state.coins+=10;session.earned=true;save()}}}render();return}
 if(b.id==='startGame'){if(state.coins<5){$('#gameError').textContent=t('notEnough');return}state.coins-=5;save();const row=flags[Math.floor(Math.random()*flags.length)];game={row,options:shuffled([row,...shuffled(flags.filter(r=>r!==row)).slice(0,3)]),finished:false};render();return}if(d.flag!==undefined&&game&&!game.finished){game.win=game.options[Number(d.flag)]===game.row;game.finished=true;if(game.win)state.coins+=10;save();render()}
 });
 render();
+
 
 
 

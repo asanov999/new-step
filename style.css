@@ -201,3 +201,15 @@ body.auth-landing{display:block}
 .dictionary-hit{overflow-wrap:anywhere}
 #wordSearch{min-width:0}
 @media(max-width:760px){.tabs{flex-wrap:wrap}.dictionary-toolbar input{font-size:16px}}
+
+
+/* Korean grammar and practice */
+.grammar-index,.grammar-explain,.grammar-practice{background:#fff;border:1px solid #d7e6d8;border-radius:18px;padding:clamp(16px,3vw,26px);margin:16px 0;color:#173b2c}
+.grammar-index summary{font-size:1.2rem;font-weight:800;cursor:pointer}
+.grammar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px;margin-top:12px}
+.grammar-link{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:6px;padding:12px;border:1px solid #d7e6d8;border-radius:12px;text-decoration:none;background:#f5faf3}
+.grammar-link span,.grammar-link small{color:#357650}.grammar-link small{grid-column:2}
+.grammar-example{border-left:3px solid #79ab58;background:#f3f8ef;padding:12px 16px;border-radius:8px}
+.grammar-example p{margin:6px 0}.grammar-question{padding:12px 0;border-bottom:1px solid #d7e6d8}
+.grammar-question h3{font-size:1.05rem}.grammar-feedback,.grammar-summary{color:#174b38;padding:8px 0}
+@media(max-width:600px){.grammar-practice .options{grid-template-columns:1fr}.grammar-link{padding:10px}}
