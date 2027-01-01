@@ -260,3 +260,30 @@ body.auth-landing{display:block}
  .sidebar.open{visibility:visible}
  .word,.lesson-row{overflow-wrap:anywhere}
 }
+
+/* NEXO cyber-cat companion, replacing the previous rabbit widget */
+.nexo-dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:flex-end;gap:9px;max-width:min(390px,calc(100vw - 20px));font-family:inherit}
+.nexo-character{position:relative;isolation:isolate;flex:0 0 clamp(78px,10vw,118px);width:clamp(78px,10vw,118px);aspect-ratio:1;border:0;background:transparent;padding:3px;filter:drop-shadow(0 7px 18px #0b244766);touch-action:manipulation}
+.nexo-character img{display:block;width:100%;height:100%;object-fit:contain;position:relative;z-index:1;animation:nexo-float 3.2s ease-in-out infinite}
+.nexo-character::before{content:"";position:absolute;inset:15%;border-radius:50%;background:#38bdf822;box-shadow:0 0 25px 12px #38bdf81c;z-index:0}
+.nexo-character:hover img{filter:drop-shadow(0 0 10px #38bdf8)}
+.nexo-character:focus-visible,.nexo-toggle:focus-visible,.nexo-close:focus-visible,.nexo-actions a:focus-visible{outline:3px solid #38bdf8;outline-offset:4px}
+.nexo-character.nexo-pop img{animation:nexo-pop .56s ease-out}
+.nexo-heart{position:absolute;z-index:2;top:10%;right:8%;color:#7dd3fc;font-size:22px;opacity:0;transform:scale(.3);pointer-events:none}
+.nexo-pop .nexo-heart{animation:nexo-spark .65s ease-out}
+.nexo-toggle{position:absolute;right:2px;bottom:0;border:1px solid #38bdf873;border-radius:999px;background:#102044;color:#d9f4ff;padding:5px 9px;font-size:11px;font-weight:750;box-shadow:0 3px 14px #06132173;transform:translateY(4px)}
+.nexo-card{position:relative;width:min(260px,calc(100vw - 118px));padding:13px;border-radius:16px;border:1px solid #38bdf86b;background:linear-gradient(145deg,#111d34f5,#09111ff5);color:#e5f6ff;box-shadow:0 12px 35px #07172c50, inset 0 0 22px #38bdf80c;backdrop-filter:blur(12px);font-size:13px;line-height:1.45;animation:nexo-appear .18s ease-out}
+.nexo-card[hidden]{display:none}
+.nexo-card-head{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.08em;color:#a6e4ff}
+.nexo-live-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#58d5ff;box-shadow:0 0 8px #38bdf8}
+.nexo-close{margin-left:auto;border:0;border-radius:50%;width:28px;height:28px;background:#ffffff13;color:#e5f6ff;font-size:20px;line-height:1}
+.nexo-message{padding:10px 0 9px;min-height:49px}
+.nexo-actions{display:flex;gap:6px;flex-wrap:wrap}
+.nexo-actions a{border:1px solid #38bdf844;border-radius:9px;padding:6px 8px;background:#0b2035;color:#bfeeff;font-size:11px;font-weight:700}
+.nexo-actions a:hover{background:#123958}
+@keyframes nexo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes nexo-pop{0%,100%{transform:scale(1)}35%{transform:scale(1.08) rotate(-3deg)}65%{transform:scale(.98) rotate(2deg)}}
+@keyframes nexo-spark{0%{opacity:0;transform:translate(2px,9px) scale(.35)}35%{opacity:1;transform:translate(-3px,-7px) scale(1.2)}100%{opacity:0;transform:translate(-9px,-25px) scale(.75)}}
+@keyframes nexo-appear{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:480px){.nexo-dock{right:max(7px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));gap:3px}.nexo-character{flex-basis:82px;width:82px}.nexo-card{width:min(230px,calc(100vw - 105px));padding:11px}.nexo-actions a{padding:6px;font-size:10px}.nexo-toggle{font-size:10px;padding:4px 7px}}
+@media(prefers-reduced-motion:reduce){.nexo-character img,.nexo-card{animation:none}.nexo-pop .nexo-heart{animation:none;opacity:1}.nexo-toggle{transition:none}}
