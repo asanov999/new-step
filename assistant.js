@@ -3,7 +3,7 @@
   const copy = {
     kk: {
       pet:'NEXO көмекші', intro:'Сәлем! Мен NEXO, NEW STEP көмекшісімін. Бүгін қандай тіл үйренеміз?', tip:'Кеңес', hide:'NEXO-ны жасыру', show:'NEXO-ны көрсету', courses:'Сабаққа өту', words:'Сөздікке өту', game:'Ойынға өту',
-      tips:{home:'Курсты ашып, қысқа сабақты таңда.',courses:'Корей тілін таңдасаң, грамматика ережесі мен жаттығуын да қара.',lesson:'Алдымен сөздерді тыңда. Содан кейін жауап бер.',quiz:'Асықпай жауап беріп, сөздің мағынасын тексер.',words:'Корей, ағылшын, орыс эсвэл казах үгээр хайж болно.',game:'Алты түвшний нэгийг сонгоод туг таа.',profile:'Профильде нэрээ шинэчилж болно.'},
+      tips:{home:'Курсты ашып, қысқа сабақты таңда.',courses:'Корей тілін таңдасаң, грамматика ережесі мен жаттығуын да қара.',lesson:'Алдымен сөздерді тыңда. Содан кейін жауап бер.',quiz:'Асықпай жауап беріп, сөздің мағынасын тексер.',words:'Корей, ағылшын, орыс немесе қазақ тілінде іздеуге болады.',game:'Алты деңгейдің бірін таңда да, тудың қай елге тиесілі екенін тап.',profile:'Профильде атыңды өзгерте аласың.'},
       say:'Сәлем! Мен NEXO. Қай тілден бастаймыз?', close:'Жабу'
     },
     ru: {
@@ -24,14 +24,14 @@
   };
   const root = document.createElement('aside');
   root.className='nexo-dock'; root.setAttribute('aria-label','NEXO');
-  root.innerHTML='<div class="nexo-card" hidden><div class="nexo-card-head"><span class="nexo-live-dot"></span><strong>NEXO · NEW STEP</strong><button type="button" class="nexo-close" aria-label="Close">×</button></div><div class="nexo-message" role="status" aria-live="polite"></div><div class="nexo-actions"><a href="#courses">Lessons</a><a href="#words">Dictionary</a><a href="#game">Flags</a></div></div><button type="button" class="nexo-character" aria-label="NEXO helper"><span class="nexo-aura"></span><img src="nexo-companion.svg" alt=""><span class="nexo-heart" aria-hidden="true">✦</span></button><button class="nexo-toggle" type="button">NEXO · Tip</button>';
+  root.innerHTML='<div class="nexo-card" hidden><div class="nexo-card-head"><span class="nexo-live-dot"></span><strong>NEXO · NEW STEP</strong><button type="button" class="nexo-close" aria-label="Close">×</button></div><div class="nexo-message" role="status" aria-live="polite"></div><div class="nexo-actions"><a href="#courses">Lessons</a><a href="#words">Dictionary</a><a href="#game">Flags</a></div></div><button type="button" class="nexo-character" aria-label="NEXO helper"><span class="nexo-aura"></span><img src="nexo-companion.svg?v=3" alt=""><span class="nexo-heart" aria-hidden="true">✦</span></button><button class="nexo-toggle" type="button">NEXO · Tip</button>';
   document.body.appendChild(root);
   const card=root.querySelector('.nexo-card'), character=root.querySelector('.nexo-character'), toggle=root.querySelector('.nexo-toggle');
   let opened=false, timer=0, visits=0;
   function ui(){return document.querySelector('#ui')?.value||'kk'}
   function tr(){return copy[ui()]||copy.kk}
   function page(){return (location.hash.slice(1)||'home').split('/')[0].replace(/^grammar-\d+$/,'courses')}
-  function translateButtons(){const t=tr();root.querySelector('.nexo-close').setAttribute('aria-label',t.close);root.querySelector('.nexo-actions a[href="#courses"]').textContent=t.courses;root.querySelector('.nexo-actions a[href="#words"]').textContent=t.words;root.querySelector('.nexo-actions a[href="#game"]').textContent=t.game;toggle.textContent=t.tip}
+  function translateButtons(){const t=tr();root.querySelector('.nexo-close').setAttribute('aria-label',t.close);root.querySelector('.nexo-actions a[href="#courses"]').textContent=t.courses;root.querySelector('.nexo-actions a[href="#words"]').textContent=t.words;root.querySelector('.nexo-actions a[href="#game"]').textContent=t.game;character.setAttribute("aria-label",t.pet);toggle.textContent="NEXO"}
   function show(message){
     opened=true;card.hidden=false;card.querySelector('.nexo-message').textContent=message||tr().tips[page()]||tr().tips.home;
     toggle.setAttribute('aria-expanded','true');translateButtons();
