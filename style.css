@@ -250,3 +250,13 @@ body.auth-landing{display:block}
 .flag-panel .progress{margin:12px 0}.flag-score{font-size:2.5rem;font-weight:800;color:#174b38;margin:12px 0}
 .flag-exit{margin-top:18px;color:#53685d}.flag-exit summary{cursor:pointer}
 @media(max-width:600px){.flag-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.flag-level{padding:10px}.flag-panel .options{grid-template-columns:1fr}}
+
+/* Account sync feedback and keyboard access */
+.sync-notice{position:fixed;left:16px;bottom:16px;z-index:100;background:#172554;color:white;padding:12px 16px;border-radius:12px;max-width:min(360px,90vw);box-shadow:0 4px 18px #0003}
+.auth-form input{min-width:0;width:100%}
+#accountStatus:empty{display:none}
+@media(max-width:760px){
+ .sidebar[inert]{visibility:hidden}
+ .sidebar.open{visibility:visible}
+ .word,.lesson-row{overflow-wrap:anywhere}
+}

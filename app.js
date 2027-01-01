@@ -40,13 +40,14 @@ const koreanGuide=[
 const cols={kk:0,en:1,ko:2,ru:3};
 const flagImg = lang => '<img class="flag-image" src="flags/'+({en:'gb',ko:'kr',ru:'ru'}[lang])+'.svg" alt="" aria-hidden="true">';
 const flagData={"levels":[["kz","gb","us","fr","jp","de","it","ca","br","tr"],["kr","cn","in","au","es","pt","mx","eg","za","ar"],["nl","be","ch","at","se","no","dk","fi","pl","ua"],["ie","ci","ro","td","id","sg","ph","th","vn","pe"],["mn","kg","uz","tj","tm","az","ge","am","md","al"],["bt","la","kh","mm","np","lk","mv","tl","pw","fj"]],"names":{"kz":"Kazakhstan","gb":"United Kingdom","us":"United States","fr":"France","jp":"Japan","de":"Germany","it":"Italy","ca":"Canada","br":"Brazil","tr":"Türkiye","kr":"Korea, Republic of","cn":"China","in":"India","au":"Australia","es":"Spain","pt":"Portugal","mx":"Mexico","eg":"Egypt","za":"South Africa","ar":"Argentina","nl":"Netherlands","be":"Belgium","ch":"Switzerland","at":"Austria","se":"Sweden","no":"Norway","dk":"Denmark","fi":"Finland","pl":"Poland","ua":"Ukraine","ie":"Ireland","ci":"Côte d'Ivoire","ro":"Romania","td":"Chad","id":"Indonesia","sg":"Singapore","ph":"Philippines","th":"Thailand","vn":"Viet Nam","pe":"Peru","mn":"Mongolia","kg":"Kyrgyzstan","uz":"Uzbekistan","tj":"Tajikistan","tm":"Turkmenistan","az":"Azerbaijan","ge":"Georgia","am":"Armenia","md":"Moldova, Republic of","al":"Albania","bt":"Bhutan","la":"Lao People's Democratic Republic","kh":"Cambodia","mm":"Myanmar","np":"Nepal","lk":"Sri Lanka","mv":"Maldives","tl":"Timor-Leste","pw":"Palau","fj":"Fiji"}};
-let state={ui:'kk',name:'',coins:20,completed:{},attempted:0,correct:0,registered:false,trialStartedAt:null};try{state={...state,...JSON.parse(localStorage.getItem('newstep-v1')||'{}')}}catch{}
+let storageKey='newstep-v1',cloudReady=false,authMode='signup';
+let state={ui:'kk',name:'',coins:20,completed:{},attempted:0,correct:0,registered:false,trialStartedAt:null};try{state={...state,...JSON.parse(localStorage.getItem(storageKey)||'{}')}}catch{}
 if(!Object.prototype.hasOwnProperty.call(dict,state.ui))state.ui='kk';
 if(typeof state.name!=='string'||state.name==='undefined'||state.name==='null')state.name='';
 if(!state.completed||typeof state.completed!=='object'||Array.isArray(state.completed))state.completed={};
 for(const key of ['coins','attempted','correct'])if(!Number.isFinite(state[key])||state[key]<0)state[key]=key==='coins'?20:0;
-const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered&&state.trialStartedAt&&trialDaysLeft()>0);
-let activeLang='en',activeTopic=0,session=null,game=restoreFlagGame(state.flagSession),wordQuery='',dictionaryFilter='all';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem('newstep-v1',JSON.stringify(state))}catch{}};
+const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered);
+let activeLang='en',activeTopic=0,session=null,game=restoreFlagGame(state.flagSession),wordQuery='',dictionaryFilter='all';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));if(cloudReady)NewStepCloud.queue(cloudSnapshot(),()=>cloudNotice())}catch{}};
 
 const walletLabels={
  kk:{title:'NS әмияны',balance:'Қазіргі баланс',earned:'Жиналған',spent:'Жұмсалған',history:'Монета тарихы',opening:'Бастапқы баланс',lesson:'Сабақ үшін',grammar:'Грамматика жаттығуы үшін',gameWin:'Ойын жеңісі',gameEntry:'Ойынға қатысу',empty:'Әзірге жаңа операциялар жоқ.',tip:'Сабақтар мен жаттығуларды орындап, NS монеталарын жина.'},
@@ -105,7 +106,7 @@ function tabs(){return '<div class="tabs">'+Object.entries(languages).map(([l,d]
 function title(k,desc){return '<h1 class="page-title">'+t(k)+'</h1><p class="page-intro">'+t(desc)+'</p>'}
 function coursePage(){return title('courses','chooseLesson')+'<div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div><div class="section-head"><h2>'+t('lessons').replace(/^./,x=>x.toUpperCase())+' · A1</h2></div>'+tabs()+(activeLang==='ko'?grammarIndex():'')+'<div class="lesson-list">'+sets.map((s,i)=>'<article class="lesson-row"><div><h3>'+(state.completed[activeLang+':'+i]?'✓ ':'')+t('lesson')+' '+(i+1)+' · '+t('topics')[i]+'</h3><p class="muted">5 '+(state.ui==='kk'?'сөз':state.ui==='ru'?'слов':state.ui==='ko'?'단어':'words')+'</p></div><button class="primary" data-topic="'+i+'">'+t('start')+'</button></article>').join('')+'</div>'}
 function gloss(row){return row[cols[state.ui===activeLang?'kk':state.ui]]}
-function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="word" data-search="'+esc(r.join(' ')).toLowerCase()+'"><b>'+esc(r[cols[activeLang]])+'</b><span>'+esc(gloss(r))+'</span><button class="speaker" title="'+t('listen')+'" aria-label="'+t('listen')+'" data-say="'+esc(r[cols[activeLang]])+'">🔊</button></div>').join('')+'</div>'}
+function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="word" data-search="'+esc(r.join(' ')).toLowerCase()+'"><b>'+esc(r[cols[activeLang]])+'</b><span>'+esc(gloss(r))+'</span><button class="speaker" title="'+t('listen')+'" aria-label="'+t('listen')+'" data-say="'+esc(r[cols[activeLang]])+'" data-say-locale="'+languages[activeLang].tts+'">🔊</button></div>').join('')+'</div>'}
 
 const grammarLabels={
  ru:{title:'Грамматика корейского',intro:'14 правил из справочника с примерами и практикой.',practice:'Практика',example:'Пример',rule:'Правило',check:'Проверка',correct:'Верно!',incorrect:'Правильный ответ',retry:'Повторить',next:'Следующее правило',back:'Все курсы',done:'Выполнено',score:'Правильных ответов',finish:'Ответьте на все три вопроса.',generic:'Объяснение'},
@@ -170,10 +171,11 @@ function grammarPage(){
  '<div class="quiz-actions"><button class="secondary" id="grammarRetry">'+esc(l.retry)+'</button>'+
  (i+1<koreanGrammar.length?'<a class="primary" href="#grammar-'+(i+2)+'">'+esc(l.next)+'</a>':'')+'</div></section>';
 }
+const koreanRuleForTopic=[0,2,1,4,7,8,3,6,1,10,6,4];
 function koreanLessonPage(){
  const l=grammarLabelsNow(),i=activeTopic;
  return '<button class="secondary" data-go="courses">'+esc(l.back)+'</button><div class="section-head"><h1>'+esc(t('lesson'))+' '+(i+1)+'</h1></div>'+
- grammarExplain(i)+'<div class="section-head"><a class="primary" href="#grammar-'+(i+1)+'">'+esc(l.practice)+'</a></div>'+
+ grammarExplain(koreanRuleForTopic[i])+'<div class="section-head"><a class="primary" href="#grammar-'+(koreanRuleForTopic[i]+1)+'">'+esc(l.practice)+'</a></div>'+
  wordList(sets[i])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>';
 }
 function lessonPage(){if(activeLang==='ko')return koreanLessonPage();const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
@@ -189,7 +191,12 @@ const normalizeSearch=value=>String(value).normalize('NFKC').toLowerCase().repla
 const dictSources={'en-kk-pairs.json':'en','ru-kk-pairs.json':'ru','word-pairs.json':'legacy'};
 const sourceStatus={},dictionaryIndexRows=[],dictionarySeen=new Set();
 let searchTimer=null;
+const verifiedCorrections={
+ ko:{'오다':'келу','바다':'теңіз','사람':'адам','없다':'жоқ','달':'ай','안녕하세요':'сәлеметсіз бе'},
+ en:{'a big cup':'үлкен кесе'},
+};
 function indexPair(lang,word,translation,level=0){
+ if(typeof word==='string')translation=verifiedCorrections[lang]?.[normalizeSearch(word)]||translation;
  if(typeof word!=='string'||typeof translation!=='string'||!word.trim()||!translation.trim())return;
  if(lang==='en'&&(!/[a-z]/i.test(word)||/[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(word)))return;
  if(lang==='ru'&&(/[a-z]/i.test(word)||!/[А-Яа-яЁё]/.test(word)))return;
@@ -262,12 +269,14 @@ function updateWordSearch(){
  const q=normalizeSearch(wordQuery),status=$('#dictionaryStatus'),results=$('#dictionaryResults'),l=dl();
  if(!q){
   const isTopik=dictionaryFilter==='topik1'||dictionaryFilter==='topik2';
-  if(isTopik)loadTopikSource();
+  if(isTopik)loadTopikSource();else if(dictionaryFilter!=='all')loadDictionarySources();
   const matching=dictionaryIndexRows.filter(r=>matchesDictionaryFilter(r,dictionaryFilter));
   const rows=matching.slice(0,isTopik?topikVisible:40);
   const more=state.ui==='kk'?'Тағы көрсету':state.ui==='ru'?'Показать ещё':state.ui==='ko'?'더 보기':'Show more';
   results.innerHTML=dictionaryCards(rows,'')+(isTopik&&matching.length>rows.length?'<button class="secondary" id="moreTopik">'+more+'</button>':'');
-  status.textContent=isTopik?(sourceStatus['topik-ko-kk.json']==='loading'?l.loading:sourceStatus['topik-ko-kk.json']==='error'?l.error:l.found+': '+matching.length):'';return;
+  status.textContent=isTopik?(sourceStatus['topik-ko-kk.json']==='loading'?l.loading:sourceStatus['topik-ko-kk.json']==='error'?l.error:l.found+': '+matching.length):
+   dictionaryFilter!=='all'&&Object.values(sourceStatus).includes('loading')?l.loading:
+   dictionaryFilter!=='all'&&Object.values(sourceStatus).includes('error')?l.error:'';return;
  }
  loadDictionarySources();
  const rows=dictionaryMatches(q,dictionaryFilter);
@@ -276,7 +285,7 @@ function updateWordSearch(){
  status.textContent=[rows.length?l.found+': '+rows.length:statuses.includes('loading')?l.loading:l.none,rows.length&&statuses.includes('loading')?l.loading:'',statuses.includes('error')?l.error:''].filter(Boolean).join(' · ');
 }
 
-function startQuiz(){session={i:0,score:0,selected:null,checked:false,questions:shuffled(sets[activeTopic]).map(row=>({row,options:shuffled([row,...shuffled(sets[activeTopic].filter(r=>r!==row)).slice(0,3)])}))};go('quiz')}
+function startQuiz(){session={i:0,score:0,selected:null,checked:false,questions:shuffled(sets[activeTopic]).map(row=>({row,options:shuffled([row,...shuffled(sets[activeTopic].filter(r=>r!==row)).slice(0,3)])}))};go('quiz/'+activeLang+'/'+activeTopic)}
 function quizPage(){if(!session)return lessonPage();let q=session.questions[session.i];if(!q)return '<section class="panel quiz"><h1>'+t('result')+'</h1><div class="question">'+session.score+' / 5</div><p class="reward">'+(session.earned?t('reward')+': +10':t('noReward'))+'</p><button class="primary" data-go="courses">'+t('courses')+'</button> <button class="secondary" id="startQuiz">'+t('again')+'</button></section>';return '<section class="panel quiz"><div class="quiz-actions"><span class="muted">'+t('lesson')+' '+(activeTopic+1)+'</span><b>'+(session.i+1)+' / 5</b></div><div class="progress"><div style="width:'+session.i*20+'%"></div></div><p class="muted">'+t('meaning')+'</p><div class="question">'+esc(q.row[cols[activeLang]])+'</div><div class="options">'+q.options.map((r,i)=>'<button class="option '+(session.checked?(r===q.row?'correct':session.selected===i?'wrong':''):session.selected===i?'selected':'')+'" data-answer="'+i+'" '+(session.checked?'disabled':'')+'>'+esc(gloss(r))+'</button>').join('')+'</div>'+(session.checked?'<div class="feedback">'+(q.options[session.selected]===q.row?t('correct'):t('incorrect')+' '+esc(gloss(q.row)))+'</div>':'')+'<div class="quiz-actions"><button class="secondary" data-go="lesson">'+t('back')+'</button><button id="checkQuiz" class="primary" '+(session.selected===null?'disabled':'')+'>'+t(session.checked?(session.i===4?'finish':'next'):'check')+'</button></div></section>'}
 
 const flagCopy={
@@ -333,21 +342,96 @@ function gamePage(){
  '<details class="flag-exit"><summary>'+esc(l.exit)+'</summary><p>'+esc(l.exitNote)+'</p><button class="secondary" id="flagExit">'+esc(l.exit)+'</button></details></section>';
 }
 
-function profilePage(){return '<h1 class="page-title">'+t('profile')+'</h1><div class="panel"><p class="notice">'+t('local')+'</p><form id="profileForm" class="profile-form"><label for="personName">'+t('name')+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+t('save')+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div><p class="muted">'+ac('lead')+'</p><button class="auth-link" data-go="register">'+ac('submit')+'</button></div>'}
-function registerPage(){return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+ac('title')+'</h1><p class="auth-lead">'+ac('lead')+'</p><form id="registerForm" class="auth-form"><label for="registerLogin">'+ac('login')+'</label><input id="registerLogin" name="login" autocomplete="username" required minlength="3"><label for="registerEmail">'+ac('email')+' <span class="optional">(optional)</span></label><input id="registerEmail" name="email" type="email" autocomplete="email"><p class="auth-hint">'+ac('emailNote')+'</p><label for="registerPassword">'+ac('password')+'</label><input id="registerPassword" name="password" type="password" autocomplete="new-password" required minlength="8"><label for="registerConfirm">'+ac('confirm')+'</label><input id="registerConfirm" name="confirm" type="password" autocomplete="new-password" required minlength="8"><label for="registerPromo">'+ac('promo')+' <span class="optional">(optional)</span></label><input id="registerPromo" name="promo" autocomplete="off"><p class="auth-hint">'+ac('hint')+'</p><button class="auth-submit" type="submit">'+ac('submit')+'</button><div id="registerStatus" class="auth-status" role="status" aria-live="polite"></div></form><a class="auth-browse" href="#courses">'+t('all')+'</a></section></section>'}
+function profilePage(){
+ const l=cc();
+ return '<h1 class="page-title">'+esc(t('profile'))+'</h1><div class="panel"><p class="notice">'+esc(l.local)+'</p><form id="profileForm" class="profile-form"><label for="personName">'+esc(t('name'))+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+esc(t('save'))+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div>'+
+ (NewStepCloud.user()?'<button class="auth-link" id="accountLogout">'+esc(l.logout)+'</button>':NewStepCloud.enabled?'<button class="auth-link" data-go="register">'+esc(l.signup)+' / '+esc(l.login)+'</button>':'')+'</div>';
+}
+const accountCopy={
+ kk:{guest:'Қонақ ретінде бастау',local:'Оқу деректері осы браузерде сақталады.',name:'Атыңыз',signup:'Тіркелу',login:'Кіру',email:'Электрондық пошта',pass:'Құпиясөз',confirm:'Құпиясөзді қайтала',recover:'Құпиясөзді қалпына келтіру',sent:'Поштаңызды тексеріңіз.',error:'Қате орын алды. Қайта көріңіз.',mismatch:'Құпиясөздер сәйкес емес.',logout:'Шығу',sync:'Синхрондау қатесі. Қайта кіріп көріңіз.',cloud:'Оқу жолыңызды бастаңыз'},
+ ru:{guest:'Начать как гость',local:'Прогресс хранится в этом браузере. Для синхронизации нужен аккаунт.',name:'Ваше имя',signup:'Регистрация',login:'Войти',email:'Электронная почта',pass:'Пароль',confirm:'Повторите пароль',recover:'Восстановить пароль',sent:'Проверьте почту.',error:'Ошибка. Попробуйте ещё раз.',mismatch:'Пароли не совпадают.',logout:'Выйти',sync:'Не удалось синхронизировать прогресс.',cloud:'Начните обучение'},
+ en:{guest:'Continue as guest',local:'Progress is stored in this browser. An account enables sync.',name:'Your name',signup:'Sign up',login:'Log in',email:'Email',pass:'Password',confirm:'Repeat password',recover:'Reset password',sent:'Check your email.',error:'Something went wrong. Try again.',mismatch:'Passwords do not match.',logout:'Log out',sync:'Progress could not be synced.',cloud:'Start learning'},
+ ko:{guest:'게스트로 시작',local:'학습 기록은 이 브라우저에 저장됩니다. 계정으로 동기화할 수 있습니다.',name:'이름',signup:'가입하기',login:'로그인',email:'이메일',pass:'비밀번호',confirm:'비밀번호 확인',recover:'비밀번호 재설정',sent:'이메일을 확인하세요.',error:'다시 시도해 주세요.',mismatch:'비밀번호가 일치하지 않습니다.',logout:'로그아웃',sync:'동기화하지 못했습니다.',cloud:'학습 시작'}
+};
+const cc=()=>accountCopy[state.ui]||accountCopy.kk;
+function registerPage(){
+ const l=cc(),cloud=NewStepCloud.enabled,mode=authMode;
+ if(NewStepCloud.isRecovery())return '<section class="auth-shell"><section class="auth-card"><h1>'+esc(l.recover)+'</h1><form id="resetForm" class="auth-form"><label for="resetPass">'+esc(l.pass)+'</label><input id="resetPass" type="password" autocomplete="new-password" minlength="8" required><label for="resetConfirm">'+esc(l.confirm)+'</label><input id="resetConfirm" type="password" autocomplete="new-password" minlength="8" required><button class="auth-submit" type="submit">'+esc(l.recover)+'</button><p id="resetStatus" role="status"></p></form></section></section>';
+ return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+esc(cloud?l.cloud:l.guest)+'</h1><p class="auth-lead">'+esc(l.local)+'</p>'+
+ (cloud?'<div class="tabs"><button data-auth-mode="signup" class="'+(mode==='signup'?'active':'')+'">'+esc(l.signup)+'</button><button data-auth-mode="login" class="'+(mode==='login'?'active':'')+'">'+esc(l.login)+'</button></div>':'')+
+ '<form id="accountForm" class="auth-form">'+(cloud?'<label for="accountEmail">'+esc(l.email)+'</label><input id="accountEmail" type="email" autocomplete="email" required><label for="accountPass">'+esc(l.pass)+'</label><input id="accountPass" type="password" autocomplete="'+(mode==='signup'?'new-password':'current-password')+'" minlength="8" required>'+(mode==='signup'?'<label for="accountConfirm">'+esc(l.confirm)+'</label><input id="accountConfirm" type="password" autocomplete="new-password" minlength="8" required>':''):'<label for="guestName">'+esc(l.name)+'</label><input id="guestName" maxlength="45" autocomplete="given-name" required>')+
+ '<button class="auth-submit" type="submit">'+esc(cloud?(mode==='signup'?l.signup:l.login):l.guest)+'</button><p id="accountStatus" role="status" aria-live="polite"></p></form>'+
+ (cloud&&mode==='login'?'<button class="auth-link" id="recoverAccount">'+esc(l.recover)+'</button>':'')+
+ (cloud?'<button class="auth-link" id="guestStart">'+esc(l.guest)+'</button>':'')+
+ '<a class="auth-browse" href="#courses">'+esc(t('all'))+'</a></section></section>';
+}
 function trialPage(){const days=trialDaysLeft();return '<section class="trial-shell"><div class="trial-card"><div class="auth-mark">NEW STEP · A1</div><h1>'+ac('trialTitle')+'</h1><p>'+ (days?ac('trialLead'):ac('trialExpired')) +'</p><div class="trial-number">'+days+' <span>'+ac('trialDays')+'</span></div><a class="auth-submit trial-button" href="#courses">'+ac('trialButton')+'</a></div></section>'}
 function progressPage(){return '<h1 class="page-title">'+t('progress')+'</h1>'+walletPanel()+'<div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
 function render(){let p=location.hash.slice(1)||(state.registered?'home':'register');
+ const route=/^(lesson|quiz)\/(en|ko|ru)\/(\d+)$/.exec(p);
+ if(route&&Number(route[3])<sets.length){activeLang=route[2];activeTopic=Number(route[3]);p=route[1];}
+
  const grammarMatch=/^grammar-(\d+)$/.exec(p);
- if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false')}
+ if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='lesson';if(p==='trial')p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false');syncMenuAccess()}
 window.addEventListener('hashchange',render);
 $('#ui').addEventListener('change',e=>{state.ui=e.target.value;save();render()});
 $('#profileButton').addEventListener('click',()=>go('profile'));
 $('.mobile-menu').addEventListener('click',()=>{const open=$('.sidebar').classList.toggle('open');$('.mobile-menu').setAttribute('aria-expanded',String(open))});
-function closeMenu(){if(!$('.sidebar').classList.contains('open'))return;$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false')}
+function closeMenu(){if(!$('.sidebar').classList.contains('open'))return;$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false');syncMenuAccess()}
+const mobileNavMedia=matchMedia('(max-width: 760px)');
+function syncMenuAccess(){
+ const sidebar=$('.sidebar'),open=sidebar.classList.contains('open');
+ sidebar.inert=mobileNavMedia.matches&&!open;
+}
+mobileNavMedia.addEventListener('change',syncMenuAccess);
+document.querySelector('.mobile-menu').addEventListener('click',syncMenuAccess);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.sidebar,.mobile-menu'))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.sidebar').classList.contains('open')){closeMenu();$('.mobile-menu').focus()}});
-document.addEventListener('submit',e=>{if(e.target.id==='profileForm'){e.preventDefault();state.name=$('#personName').value.trim();save();render();$('#saved').textContent=t('saved')}if(e.target.id==='registerForm'){e.preventDefault();const p=$('#registerPassword').value,c=$('#registerConfirm').value,s=$('#registerStatus');if(p!==c){s.textContent=state.ui==='kk'?'Құпиясөздер сәйкес емес.':state.ui==='ru'?'Пароли не совпадают.':state.ui==='ko'?'비밀번호가 일치하지 않습니다.':'Passwords do not match.';s.className='auth-status error';return}state.registered=true;state.trialStartedAt=Date.now();state.name=$('#registerLogin').value.trim();save();s.textContent=ac('success');s.className='auth-status success';setTimeout(()=>go('trial'),500)}});
+function cloudSnapshot(){
+ const keys=['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest'];
+ return Object.fromEntries(keys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]));
+}
+function cloudNotice(){
+ let el=$('#syncNotice');if(!el){el=document.createElement('div');el.id='syncNotice';el.setAttribute('role','status');el.className='sync-notice';document.body.appendChild(el)}el.textContent=cc().sync;
+}
+function enterGuest(){
+ state.registered=true;state.trialStartedAt=null;save();go('home');
+}
+function applyCloudProgress(progress){
+ if(!progress||typeof progress!=='object')return;
+ for(const k of ['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest'])if(progress[k]!==undefined)state[k]=progress[k];
+}
+async function enterAccount(user,importGuest=false,keepRoute=false){
+ const guest=cloudSnapshot();
+ let remote;
+ try{remote=await NewStepCloud.load()}catch{cloudNotice();throw Error('Progress unavailable')}
+ cloudReady=false;storageKey='newstep-user-'+user.id;
+ const ui=state.ui;
+ state={ui,name:'',coins:20,completed:{},attempted:0,correct:0,registered:true,trialStartedAt:null,wallet:{earned:0,spent:0,entries:[{amount:20,reason:'opening',at:Date.now()}]}};
+ if(remote)applyCloudProgress(remote);else if(importGuest)applyCloudProgress(guest);
+ if(!state.name)state.name=String(user.email||'').split('@')[0].slice(0,45);
+ cloudReady=true;save();
+ if(keepRoute)render();else go('home');
+}
+document.addEventListener('submit',async e=>{
+ if(e.target.id==='resetForm'){
+  e.preventDefault();const status=$('#resetStatus'),pass=$('#resetPass').value;
+  if(pass!==$('#resetConfirm').value){status.textContent=cc().mismatch;return}
+  const button=e.target.querySelector('button');button.disabled=true;
+  try{await NewStepCloud.updatePassword(pass);go('home')}catch{status.textContent=cc().error}finally{button.disabled=false}return;
+ }
+ if(e.target.id==='profileForm'){e.preventDefault();state.name=$('#personName').value.trim();save();render();$('#saved').textContent=t('saved');return}
+ if(e.target.id!=='accountForm')return;
+ e.preventDefault();const status=$('#accountStatus'),button=e.target.querySelector('button[type=submit]'),l=cc();
+ if(!NewStepCloud.enabled){state.name=$('#guestName').value.trim().slice(0,45);enterGuest();return}
+ const email=$('#accountEmail').value.trim(),pass=$('#accountPass').value;
+ if(authMode==='signup'&&pass!==$('#accountConfirm').value){status.textContent=l.mismatch;return}
+ button.disabled=true;
+ try{const user=authMode==='signup'?await NewStepCloud.signup(email,pass):await NewStepCloud.login(email,pass);
+ if(!user){status.textContent=l.sent;return}
+ await enterAccount(user,authMode==='signup');
+ }catch{status.textContent=l.error}finally{button.disabled=false}
+});
 function handleWordInput(e){
  if(e.target.id!=='wordSearch')return;
  wordQuery=e.target.value;topikVisible=40;for(const file of Object.keys(sourceStatus))if(sourceStatus[file]==='error')delete sourceStatus[file];clearTimeout(searchTimer);
@@ -357,6 +441,18 @@ document.addEventListener('input',handleWordInput);
 document.addEventListener('search',handleWordInput);
 document.addEventListener('compositionend',handleWordInput);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.authMode){authMode=d.authMode;render();return}
+if(b.id==='guestStart'){enterGuest();return}
+if(b.id==='recoverAccount'){
+ const email=$('#accountEmail'),status=$('#accountStatus');
+ if(!email.reportValidity())return;
+ NewStepCloud.recover(email.value.trim()).then(()=>{status.textContent=cc().sent}).catch(()=>{status.textContent=cc().error});return
+}
+if(b.id==='accountLogout'){
+ b.disabled=true;NewStepCloud.logout().then(()=>{cloudReady=false;storageKey='newstep-v1';
+ try{state={ui:state.ui,name:'',coins:20,completed:{},attempted:0,correct:0,registered:false,trialStartedAt:null,...JSON.parse(localStorage.getItem(storageKey)||'{}')}}catch{}
+ go('register')}).catch(()=>{b.disabled=false;cloudNotice()});return
+}
 if(d.dictFilter!==undefined){dictionaryFilter=d.dictFilter;topikVisible=40;render();return}
 if(b.id==='moreTopik'){topikVisible+=80;updateWordSearch();return}
 if(d.grammarQuestion!==undefined&&grammarSession){
@@ -371,7 +467,11 @@ if(d.grammarQuestion!==undefined&&grammarSession){
  render();return;
 }
 if(b.id==='grammarRetry'){grammarSession=null;render();return}
-if(d.go){go(d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson');return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=d.sayLocale||languages[activeLang].tts;u.rate=.85;speechSynthesis.speak(u);return}
+if(d.go){go(d.go==='lesson'?'lesson/'+activeLang+'/'+activeTopic:d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson/'+activeLang+'/'+activeTopic);return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=d.sayLocale||languages[activeLang].tts;u.rate=.85;
+ const voices=speechSynthesis.getVoices(),locale=u.lang.toLowerCase(),voice=voices.find(v=>v.lang.toLowerCase().replace('_','-')===locale)||voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale.split('-')[0]);
+ if(voice)u.voice=voice;
+ if(!voice&&voices.length&&locale.startsWith('kk')){alert(({kk:'Қазақша дауыс құрылғыда жоқ.',ru:'На устройстве нет казахского голоса.',en:'No Kazakh voice is installed.',ko:'카자흐어 음성이 설치되지 않았습니다.'})[state.ui]);return}
+ speechSynthesis.speak(u);return}
 if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;changeCoins(10,'lesson');session.earned=true;save()}}}render();return}
 
 if(d.flagLevel!==undefined&&!game){const n=Number(d.flagLevel);if(Number.isInteger(n)&&flagData.levels[n]){flagLevel=n;render()}return}
@@ -396,10 +496,5 @@ if(b.id==='flagNext'&&game?.checked&&!game.finished){
  save();render();return;
 }
 });
-render();
-
-
-
-
-
-
+render();syncMenuAccess();
+NewStepCloud.restore().then(async user=>{if(user){await enterAccount(user,false,true);if(NewStepCloud.isRecovery())go('register')}}).catch(()=>cloudNotice());
