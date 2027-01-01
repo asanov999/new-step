@@ -5,12 +5,15 @@ window.NewStepCloud = (() => {
   const key = String(cfg.anonKey || '');
   const enabled = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && Boolean(key);
   const storageKey = 'newstep-cloud-session-v1';
+  let delta=0;
   let recovery = false, session = null, refreshPromise = null, timer = null, pending = null;
   const read = () => { try { return JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch { return null; } };
   const store = s => { session = s; try { if (s) localStorage.setItem(storageKey, JSON.stringify(s)); else localStorage.removeItem(storageKey); } catch {} };
   async function request(path, method = 'GET', body, token, extra = {}) {
     if (!enabled) throw Error('Cloud is not configured');
     const res = await fetch(url + path, { method, headers: { apikey: key, Authorization: 'Bearer ' + (token || key), 'Content-Type': 'application/json', ...extra }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const clock=Date.parse(res.headers.get('date'));
+    if(Number.isFinite(clock))delta=clock-Date.now();
     const data = await res.json().catch(() => null);
     if (!res.ok) throw Error(data?.msg || data?.message || data?.error_description || 'Request failed');
     return data;
@@ -57,20 +60,20 @@ window.NewStepCloud = (() => {
     await request('/auth/v1/user','PUT',{password},access); recovery = false;
   }
   async function load() {
-    const access = await token(); if (!access || !session?.user?.id) return null;
+    const access = await token(); if (!access || !session?.user?.id) throw Error('Session unavailable');
     const rows = await request('/rest/v1/newstep_progress?user_id=eq.' + encodeURIComponent(session.user.id) + '&select=progress','GET',undefined,access);
     return rows?.[0]?.progress || null;
   }
   async function flush() {
     clearTimeout(timer); const value = pending; pending = null;
-    const access = await token(); if (!value || !access || !session?.user?.id) return false;
+    const access = await token(); if(!value)return false;if(!access||!session?.user?.id)throw Error('Session unavailable');
     await request('/rest/v1/newstep_progress?on_conflict=user_id','POST',{user_id:session.user.id,progress:value},access,{Prefer:'resolution=merge-duplicates,return=minimal'});
     return true;
   }
   function queue(value, onError) {
     if (!session) return;
     pending = JSON.parse(JSON.stringify(value)); clearTimeout(timer);
-    timer = setTimeout(() => { flush().catch(() => { pending = value; onError?.(); }); }, 700);
+    timer = setTimeout(() => { flush().catch(() => { if (!pending && session) pending = value; onError?.(); }); }, 700);
   }
   async function logout() {
     if (pending) await flush();
@@ -78,5 +81,5 @@ window.NewStepCloud = (() => {
     if (access) await request('/auth/v1/logout','POST',undefined,access).catch(() => {});
     clearTimeout(timer); pending = null; store(null);
   }
-  return { enabled, restore, login, signup, recover, updatePassword, isRecovery: () => recovery, load, queue, flush, logout, user: () => session?.user || null };
+  return { offset:()=>delta, enabled, restore, login, signup, recover, updatePassword, isRecovery: () => recovery, load, queue, flush, logout, user: () => session?.user || null };
 })();

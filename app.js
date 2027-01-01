@@ -46,7 +46,7 @@ if(!Object.prototype.hasOwnProperty.call(dict,state.ui))state.ui='kk';
 if(typeof state.name!=='string'||state.name==='undefined'||state.name==='null')state.name='';
 if(!state.completed||typeof state.completed!=='object'||Array.isArray(state.completed))state.completed={};
 for(const key of ['coins','attempted','correct'])if(!Number.isFinite(state[key])||state[key]<0)state[key]=key==='coins'?20:0;
-const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now())/86400000)):0;const trialActive=()=>Boolean(state.registered);
+let trialOffset=0;const TRIAL_MS=7*24*60*60*1000;const trialDaysLeft=()=>state.trialStartedAt?Math.max(0,Math.ceil((Number(state.trialStartedAt)+TRIAL_MS-Date.now()-trialOffset)/86400000)):0;const trialActive=()=>Boolean(state.registered&&(activeTopic<12||trialDaysLeft()>0));
 let activeLang='en',activeTopic=0,session=null,game=restoreFlagGame(state.flagSession),wordQuery='',dictionaryFilter='all';const $=s=>document.querySelector(s);const t=k=>dict[state.ui][k];const esc=v=>String(v).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));const save=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));if(cloudReady)NewStepCloud.queue(cloudSnapshot(),()=>cloudNotice())}catch{}};
 
 const walletLabels={
@@ -96,17 +96,17 @@ save();
 const shuffled=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const count=l=>sets.filter((_,i)=>state.completed[l+':'+i]).length;const total=()=>Object.keys(state.completed).length;const pct=()=>state.attempted?Math.round(state.correct/state.attempted*100):0;
 const nav=[['home','⌂'],['courses','▣'],['words','Aa'],['game','✦'],['progress','◈'],['profile','◎']];
-function go(p){location.hash=p;if(location.hash==='#'+p)render()}
-function header(page){const activeNav=['lesson','quiz','grammar'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',wl().title);$('#crumb').textContent=t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
-function courseCard(l){const d=languages[l],n=count(l);return '<article class="course"><div class="course-top"><span class="language-mark" aria-label="'+d.native+'">'+l.toUpperCase()+'</span><span class="level">A1</span></div><div><h3>'+t(d.key)+'</h3><p class="muted">'+d.native+' · '+sets.length+' '+t('lessons')+'</p></div><div class="progress"><div style="width:'+n/sets.length*100+'%"></div></div><p class="muted">'+n+'/'+sets.length+' '+t('complete')+'</p><button class="secondary" data-course="'+l+'">'+t(n?'continue':'start')+'</button></article>'}
+function go(p){if(location.hash==='#'+p)render();else location.hash=p}
+function header(page){const activeNav=['lesson','quiz','grammar'].includes(page)?'courses':['register','trial'].includes(page)?'profile':page;document.documentElement.lang=state.ui;$('#ui').value=state.ui;[...$('#ui').options].forEach(o=>o.setAttribute('aria-selected',String(o.value===state.ui)));$('#coins').textContent=state.coins;$('.coin').setAttribute('aria-label',t('coins')+': '+state.coins);$('.coin').setAttribute('title',wl().title);$('#crumb').textContent=({practice:practiceName(),review:reviewName(),favorites:favName(),class:classNameNS()})[page]||t(nav.some(([k])=>k===page)?page:activeNav);$('#profileButton').textContent=state.name?state.name[0].toUpperCase():'A';$('#profileButton').setAttribute('aria-label',t('profile'));$('#profileButton').setAttribute('title',t('profile'));$('#sideNote').textContent=t('note');$('#foot').textContent=t('footer');$('#nav').innerHTML=nav.map(([k,i])=>'<a class="nav-item '+(activeNav===k?'active':'')+'" href="#'+k+'" '+(activeNav===k?'aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+i+'</span>'+t(k)+'</a>').join('')}
+function courseCard(l){const d=languages[l],n=count(l);return '<article class="course"><div class="course-top"><span class="language-mark" aria-label="'+d.native+'">'+l.toUpperCase()+'</span><span class="level">A1–B1</span></div><div><h3>'+t(d.key)+'</h3><p class="muted">'+d.native+' · '+sets.length+' '+t('lessons')+'</p></div><div class="progress"><div style="width:'+n/sets.length*100+'%"></div></div><p class="muted">'+n+'/'+sets.length+' '+t('complete')+'</p><button class="secondary" data-course="'+l+'">'+t(n?'continue':'start')+'</button></article>'}
 function metrics(){return '<div class="stat-grid"><div class="metric"><b>'+state.coins+'</b><span>'+t('coins')+'</span></div><div class="metric"><b>'+total()+'</b><span>'+t('done')+'</span></div><div class="metric"><b>'+pct()+'%</b><span>'+t('accuracy')+'</span></div></div>'}
 function landingBlocks(){return '<section class="value-block"><div><span class="eyebrow">NEW STEP · A1</span><h2>'+lc('why')+'</h2><p>'+lc('whyText')+'</p></div><a class="primary" href="#courses">'+t('begin')+'</a></section><section class="steps-block"><div class="section-head"><h2>'+lc('stepsTitle')+'</h2></div><div class="steps-grid"><article><span>01</span><h3>'+lc('step1')+'</h3><p>'+lc('step1Text')+'</p></article><article><span>02</span><h3>'+lc('step2')+'</h3><p>'+lc('step2Text')+'</p></article><article><span>03</span><h3>'+lc('step3')+'</h3><p>'+lc('step3Text')+'</p></article></div></section><section class="pricing-card"><div><span class="eyebrow">NEW STEP · FREE START</span><h2>'+lc('priceTitle')+'</h2><p>'+lc('priceText')+'</p></div><a class="primary" href="#courses">'+lc('priceButton')+'</a></section>'}
-function home(){return '<h2 class="greeting">'+t('greeting')+', '+esc(state.name||t('user'))+'!</h2><section class="hero"><div class="hero-content"><div class="eyebrow">NEW STEP · LANGUAGE STUDIO</div><h1>'+t('hero').replace('\n','<br>')+'</h1><p>'+t('sub')+'</p><a href="#courses" class="primary">'+t('begin')+'</a></div><div class="hero-art" aria-hidden="true"><div class="orb"><span>✳</span></div><div class="floating f1">Hello!</div><div class="floating f2">안녕!</div><div class="floating f3">Сәлем!</div></div></section><div class="section-head"><h2>'+t('choose')+'</h2><a href="#courses">'+t('all')+'</a></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'+landingBlocks()+'<div class="section-head"><h2>'+t('daily')+'</h2></div><div class="bottom-grid"><section class="panel"><h3>'+t('study')+'</h3>'+metrics()+'</section><section class="panel"><h3>🌍 '+t('flag')+'</h3><p class="muted">'+t('flagdesc')+'</p><a class="primary" href="#game">'+t('play')+'</a></section></div>'}
+function home(){return dashboard()+'<h2 class="greeting">'+t('greeting')+', '+esc(state.name||tx('оқушы','ученик','learner','학생'))+'!</h2><section class="hero"><div class="hero-content"><div class="eyebrow">NEW STEP · LANGUAGE STUDIO</div><h1>'+t('hero').replace('\n','<br>')+'</h1><p>'+t('sub')+'</p><a href="#courses" class="primary">'+t('begin')+'</a></div><div class="hero-art" aria-hidden="true"><div class="orb"><span>✳</span></div><div class="floating f1">Hello!</div><div class="floating f2">안녕!</div><div class="floating f3">Сәлем!</div></div></section><div class="section-head"><h2>'+t('choose')+'</h2><a href="#courses">'+t('all')+'</a></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'+landingBlocks()+'<div class="section-head"><h2>'+t('daily')+'</h2></div><div class="bottom-grid"><section class="panel"><h3>'+t('study')+'</h3>'+metrics()+'</section><section class="panel"><h3>🌍 '+t('flag')+'</h3><p class="muted">'+t('flagdesc')+'</p><a class="primary" href="#game">'+t('play')+'</a></section></div>'}
 function tabs(){return '<div class="tabs">'+Object.entries(languages).map(([l,d])=>'<button class="'+(activeLang===l?'active':'')+'" aria-pressed="'+(activeLang===l)+'" data-lang="'+l+'">'+t(d.key)+'</button>').join('')+'</div>'}
 function title(k,desc){return '<h1 class="page-title">'+t(k)+'</h1><p class="page-intro">'+t(desc)+'</p>'}
-function coursePage(){return title('courses','chooseLesson')+'<div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div><div class="section-head"><h2>'+t('lessons').replace(/^./,x=>x.toUpperCase())+' · A1</h2></div>'+tabs()+(activeLang==='ko'?grammarIndex():'')+'<div class="lesson-list">'+sets.map((s,i)=>'<article class="lesson-row"><div><h3>'+(state.completed[activeLang+':'+i]?'✓ ':'')+t('lesson')+' '+(i+1)+' · '+t('topics')[i]+'</h3><p class="muted">5 '+(state.ui==='kk'?'сөз':state.ui==='ru'?'слов':state.ui==='ko'?'단어':'words')+'</p></div><button class="primary" data-topic="'+i+'">'+t('start')+'</button></article>').join('')+'</div>'}
+function coursePage(){return title('courses','chooseLesson')+dashboard()+'<p class="muted">A1 · '+tx('Тегін','Бесплатно','Free','무료')+' &nbsp; A2 + B1 · '+(state.registered?trialDaysLeft()+' '+ac('trialDays'):ac('lead'))+'</p>'+'<div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div><div class="section-head"><h2>'+t('lessons').replace(/^./,x=>x.toUpperCase())+' · A1–B1</h2></div>'+tabs()+(activeLang==='ko'?grammarIndex():'')+'<div class="lesson-list">'+sets.map((s,i)=>([0,12,15].includes(i)?'<h2>'+level(i)+'</h2>':'')+'<article class="lesson-row"><div><h3>'+(state.completed[activeLang+':'+i]?'✓ ':'')+level(i)+' · '+t('topics')[i]+'</h3><p class="muted">5 '+(state.ui==='kk'?'сөз':state.ui==='ru'?'слов':state.ui==='ko'?'단어':'words')+'</p></div><button class="primary" data-topic="'+i+'" '+(unlocked(activeLang,i)?'':'disabled')+'>'+(unlocked(activeLang,i)?t('start'):'🔒 '+tx('Алдыңғы сабақ','Пройди предыдущий','Finish previous','이전 수업 완료'))+'</button></article>').join('')+'</div>'}
 function gloss(row){return row[cols[state.ui===activeLang?'kk':state.ui]]}
-function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="word" data-search="'+esc(r.join(' ')).toLowerCase()+'"><b>'+esc(r[cols[activeLang]])+'</b><span>'+esc(gloss(r))+'</span><button class="speaker" title="'+t('listen')+'" aria-label="'+t('listen')+'" data-say="'+esc(r[cols[activeLang]])+'" data-say-locale="'+languages[activeLang].tts+'">🔊</button></div>').join('')+'</div>'}
+function wordList(rows){return '<div class="words">'+rows.map(r=>'<div class="word" data-search="'+esc(r.join(' ')).toLowerCase()+'"><b>'+esc(r[cols[activeLang]])+'</b><span>'+esc(gloss(r))+'</span><button class="speaker" title="'+t('listen')+'" aria-label="'+t('listen')+'" data-say="'+esc(r[cols[activeLang]])+'" data-say-locale="'+languages[activeLang].tts+'">🔊</button>'+favorite([activeLang,r[cols[activeLang]],r[0]])+'</div>').join('')+'</div>'}
 
 const grammarLabels={
  ru:{title:'Грамматика корейского',intro:'14 правил из справочника с примерами и практикой.',practice:'Практика',example:'Пример',rule:'Правило',check:'Проверка',correct:'Верно!',incorrect:'Правильный ответ',retry:'Повторить',next:'Следующее правило',back:'Все курсы',done:'Выполнено',score:'Правильных ответов',finish:'Ответьте на все три вопроса.',generic:'Объяснение'},
@@ -171,14 +171,160 @@ function grammarPage(){
  '<div class="quiz-actions"><button class="secondary" id="grammarRetry">'+esc(l.retry)+'</button>'+
  (i+1<koreanGrammar.length?'<a class="primary" href="#grammar-'+(i+2)+'">'+esc(l.next)+'</a>':'')+'</div></section>';
 }
-const koreanRuleForTopic=[0,2,1,4,7,8,3,6,1,10,6,4];
-function koreanLessonPage(){
- const l=grammarLabelsNow(),i=activeTopic;
- return '<button class="secondary" data-go="courses">'+esc(l.back)+'</button><div class="section-head"><h1>'+esc(t('lesson'))+' '+(i+1)+'</h1></div>'+
- grammarExplain(koreanRuleForTopic[i])+'<div class="section-head"><a class="primary" href="#grammar-'+(koreanRuleForTopic[i]+1)+'">'+esc(l.practice)+'</a></div>'+
- wordList(sets[i])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>';
+function lessonPage(){return unitPage()}
+const examples = [
+['Сәлем! Мен оқушымын.','Hello! I am a student.','안녕하세요! 저는 학생이에요.','Здравствуйте! Я ученик.'],
+['Менде үш кітап бар.','I have three books.','책이 세 권 있어요.','У меня три книги.'],
+['Менің ағам да оқушы.','My older brother is a student too.','우리 형도 학생이에요.','Мой старший брат тоже ученик.'],
+['Мен үйде ұйықтаймын.','I sleep at home.','저는 집에서 자요.','Я сплю дома.'],
+['Мен алма жеймін.','I eat an apple.','저는 사과를 먹어요.','Я ем яблоко.'],
+['Кітап мектепте.','The book is at school.','책은 학교에 있어요.','Книга в школе.'],
+['Бұл ағаш емес.','This is not a tree.','이것은 나무가 아니에요.','Это не дерево.'],
+['Бала мектепке барады.','The child goes to school.','아이는 학교에 가요.','Ребёнок идёт в школу.'],
+['Менің досым жақсы адам.','My friend is a good person.','제 친구는 좋은 사람이에요.','Мой друг хороший человек.'],
+['Мен ағылшын тілін оқығым келеді.','I want to study English.','저는 영어를 공부하고 싶어요.','Я хочу учить английский.'],
+['Мен досыммен бірге барамын.','I go with my friend.','저는 친구와 같이 가요.','Я иду вместе с другом.'],
+['Ертең келе аламын.','I can come tomorrow.','내일 올 수 있어요.','Завтра я смогу прийти.']
+];
+const units=[
+['Саяхат|Travel|여행|Путешествие','Біз ертең пойызбен кетеміз.|We leave by train tomorrow.|우리는 내일 기차로 떠나요.|Завтра мы уезжаем на поезде.',
+'пойыз|train|기차|поезд','билет|ticket|표|билет','вокзал|station|역|вокзал','жолаушы|passenger|승객|пассажир','жүк|luggage|짐|багаж'],
+['Денсаулық|Health|건강|Здоровье','Бүгін дәрігерге баруым керек.|I have to see a doctor today.|오늘 병원에 가야 해요.|Сегодня мне нужно к врачу.',
+'дәрігер|doctor|의사|врач','дәріхана|pharmacy|약국|аптека','дәрі|medicine|약|лекарство','жөтел|cough|기침|кашель','аурухана|hospital|병원|больница'],
+['Жоспар|Plans|계획|Планы','Демалыс күндері достарыммен кездесемін.|I will meet my friends this weekend.|주말에 친구들을 만날 거예요.|В выходные я встречусь с друзьями.',
+'кездесу|meeting|만남|встреча','демалыс күндері|weekend|주말|выходные','жоспар|plan|계획|план','шақыру|to invite|초대하다|приглашать','дайындалу|to prepare|준비하다|готовиться'],
+['Қоршаған орта|Environment|환경|Окружающая среда','Табиғатты қорғау үшін суды үнемдейік.|Let us save water to protect nature.|자연을 보호하기 위해 물을 아낍시다.|Давайте экономить воду, чтобы беречь природу.',
+'қоршаған орта|environment|환경|окружающая среда','табиғат|nature|자연|природа','ластану|pollution|오염|загрязнение','үнемдеу|to conserve|아끼다|экономить','қорғау|to protect|보호하다|защищать'],
+['Пікір|Opinions|의견|Мнения','Пікірлеріміз әртүрлі болса да, бір-бірімізді құрметтейміз.|Although we disagree, we respect each other.|의견이 다르지만 서로 존중해요.|Хотя наши мнения расходятся, мы уважаем друг друга.',
+'пікір|opinion|의견|мнение','дәлел|evidence|증거|доказательство','талқылау|to discuss|토론하다|обсуждать','келісу|to agree|동의하다|соглашаться','құрметтеу|to respect|존중하다|уважать'],
+['Мамандық|Career|진로|Карьера','Жұмысқа өтініш бермес бұрын түйіндемемді жаңарттым.|I updated my résumé before applying for the job.|입사 지원을 하기 전에 이력서를 수정했어요.|Перед подачей заявки на работу я обновил резюме.',
+'түйіндеме|résumé|이력서|резюме','тәжірибе|experience|경험|опыт','сұхбат|interview|면접|собеседование','жалақы|salary|급여|зарплата','қабілет|ability|능력|способность']
+].map(u=>u.map(x=>x.split('|')));
+for(const [title,example,...rows] of units){sets.push(rows);examples.push(example);for(const k of Object.keys(cols))dict[k].topics.push(title[cols[k]])}
+const level=i=>i<12?'A1':i<15?'A2':'B1';
+const tx=(kk,ru,en,ko)=>({kk,ru,en,ko})[state.ui]||kk;
+const practiceName=()=>tx('Жаттығу','Практика','Practice','연습');
+const favName=()=>tx('Таңдаулылар','Избранное','Favorites','즐겨찾기');
+const reviewName=()=>tx('Қателерді қайталау','Работа над ошибками','Review mistakes','오답 복습');
+const classNameNS=()=>tx('Сынып','Класс','Class','학급');
+const repeatName=()=>tx('Қайталау','Повторить','Repeat','복습');
+const dayKey=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
+const todayCount=()=>state.daily?.date===dayKey()&&Number.isSafeInteger(state.daily.n)?state.daily.n:0;
+const pack=(lang,word,translation)=>[lang,word,translation];
+const pairId=p=>JSON.stringify(p);
+const listFor=k=>Array.isArray(state[k])?state[k]:[];
+function favorite(p){const on=listFor('favorites').some(x=>pairId(x)===pairId(p));return '<button type="button" class="ns-star" data-fav="'+esc(pairId(p))+'" aria-pressed="'+on+'" aria-label="'+favName()+' · '+esc(p[1])+'">'+(on?'★':'☆')+'</button>'}
+function record(p,ok){
+ const rest=listFor('mistakes').filter(x=>pairId(x)!==pairId(p));
+ state.mistakes=ok?rest:[p,...rest].slice(0,100);
+ if(ok)state.daily={date:dayKey(),n:todayCount()+1};
+ save()
 }
-function lessonPage(){if(activeLang==='ko')return koreanLessonPage();const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
+function dashboard(){
+ const n=todayCount();
+ return '<section class="ns-hub"><div><small>NEW STEP · '+tx('БҮГІН','СЕГОДНЯ','TODAY','오늘')+'</small><h2>'+tx('5 дұрыс жауап','5 верных ответов','5 correct answers','정답 5개')+' · '+Math.min(n,5)+'/5 '+(n>=5?'✓':'')+'</h2><progress max="5" value="'+Math.min(n,5)+'"></progress></div><div class="ns-links"><a href="#practice">'+practiceName()+'</a><a href="#favorites">★ '+favName()+' · '+listFor('favorites').length+'</a><a href="#review">'+reviewName()+' · '+listFor('mistakes').length+'</a><a href="#class">'+classNameNS()+'</a></div></section>'
+}
+const unlocked=(l,i)=>i===0||i===12||i===15||!!state.completed[l+':'+i]||!!state.completed[l+':'+(i-1)];
+const ruleMap=[0,2,3,8,7,4,5,6,1,10,9,12];
+const advancedRules=['(으)로 · by / арқылы / на транспорте','아/어야 하다 · must / қажет / нужно','(으)ㄹ 거예요 · future / келер шақ / будущее','기 위해 · in order to / үшін / чтобы','지만 · although / бірақ / хотя','기 전에 · before / бұрын / до того как'];
+function unitPage(){
+ const i=activeTopic,ex=examples[i],k=ruleMap[i],ko=activeLang==='ko';
+ const rule=ko&&i<12?grammarExplain(k)+'<a class="secondary" href="#grammar-'+(k+1)+'">'+practiceName()+'</a>':ko?'<p>'+advancedRules[i-12]+'</p>':'';
+ return '<button class="secondary" data-go="courses">'+t('back')+'</button><h1>'+level(i)+' · '+esc(t('topics')[i])+'</h1><section class="ns-box"><h2>'+esc(ex[cols[activeLang]])+'</h2><p>'+esc(gloss(ex))+'</p>'+rule+'</section>'+wordList(sets[i])+'<div class="ns-links"><a href="#practice/'+activeLang+'/'+i+'">'+practiceName()+'</a><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'
+}
+let task=null,lastPath='';
+const pairs=()=>sets[activeTopic].map(r=>[activeLang,r[cols[activeLang]],r[0]]);
+function drill(type){
+ const source=type==='review'?listFor('mistakes'):type==='saved'?listFor('favorites'):pairs();
+ if(!source.length)return;
+ const p=shuffled(source)[0],lang=p[0],row=examples[activeTopic];
+ const pool=shuffled([...new Set(sets.flat().map(r=>r[0]).filter(w=>w!==p[2]))]).slice(0,3);
+ const words=row[cols[activeLang]].split(' ');
+ let order=shuffled(words);if(order.join(' ')===words.join(' '))order.push(order.shift());
+ task={type,p,options:shuffled([p[2],...pool]),words:order,chosen:[],answer:words.join(' '),prompt:gloss(row),lang,done:false};
+ if(type==='match'){task.tiles=shuffled(source.flatMap((p,i)=>p.slice(1).map((text,side)=>({text,i,side}))));task.hit=[]}
+ paint()
+}
+const names=()=>({build:tx('Сөйлем құра','Собери предложение','Build a sentence','문장 만들기'),listen:tx('Тыңдалым','Аудирование','Listening','듣기'),match:tx('Жұбын тап','Найди пару','Match pairs','짝 찾기'),mix:tx('Сөзді тап','Угадай слово','Guess the word','단어 맞히기'),review:reviewName(),saved:favName()});
+function exercise(){
+ if(!task)return '';
+ const a=task,n=names(),button=(action,text,disabled=false)=>'<button class="secondary" data-task="'+action+'" '+(disabled?'disabled':'')+'>'+esc(text)+'</button>';
+ let html='<h2>'+n[a.type]+'</h2>';
+ if(a.type==='build'){
+ html+='<p>'+esc(a.prompt)+'</p><div class="ns-answer">'+esc(a.chosen.map(i=>a.words[i]).join(' '))+'</div>'+a.words.map((w,i)=>button('word'+i,w,a.done||a.chosen.includes(i))).join('')+button('undo','↶',a.done||!a.chosen.length)+button('check',t('check'),a.done||a.chosen.length!==a.words.length);
+ }else if(a.type==='match'){
+ html+='<p>'+a.hit.length+'/5</p><div class="ns-grid">'+a.tiles.map((v,i)=>button('tile'+i,(a.hit.includes(v.i)?'✓ ':a.first===i?'● ':'')+v.text,a.hit.includes(v.i)||a.first===i)).join('')+'</div>';
+ }else{
+ html+=a.type==='listen'?button('sound','🔊 '+t('listen'))+'<p id="nsSound" role="status"></p>':'<h3>'+esc(a.p[1])+'</h3>';
+ html+=a.options.map((w,i)=>button('pick'+i,w,a.done)).join('')
+ }
+ if(a.note)html+='<p role="status" class="ns-answer">'+esc(a.note)+'</p>';
+ if(a.done)html+=button('next',t('next'));
+ return '<section class="ns-box">'+html+'</section>'
+}
+function practicePage(){
+ const n=names();
+ return '<h1>'+practiceName()+'</h1>'+dashboard()+'<div class="section-head"><h2>'+esc(t(languages[activeLang].key))+' · '+esc(t('topics')[activeTopic])+'</h2><a href="#courses">'+t('courses')+'</a></div><div class="ns-links">'+['build','listen','match','mix'].map(k=>'<button class="primary" data-drill="'+k+'">'+n[k]+'</button>').join('')+'</div><div id="nsExercise">'+exercise()+'</div>'
+}
+function shelf(key){
+ const rows=listFor(key),saved=key==='favorites';
+ return '<h1>'+(saved?favName():reviewName())+'</h1>'+dashboard()+(rows.length?'<button class="primary" data-drill="'+(saved?'saved':'review')+'">'+repeatName()+'</button>':'<p>'+tx('Әзірге бос','Пока здесь пусто','Nothing here yet','아직 비어 있습니다')+'</p>')+'<div id="nsExercise">'+exercise()+'</div>'+dictionaryCards(rows.map(([lang,word,translation])=>({lang,word,translation})),'')
+}
+function paint(){const el=$('#nsExercise');if(el)el.innerHTML=exercise();const hub=$('.ns-hub');if(hub)hub.outerHTML=dashboard()}
+function playWord(a){
+ const msg=$('#nsSound'),fail=()=>{if(msg)msg.textContent=tx('Дауыс қолжетімсіз','Голос недоступен на устройстве','Voice unavailable','음성을 사용할 수 없습니다')};
+ if(!window.speechSynthesis)return fail();
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.p[1]);u.lang=languages[a.lang].tts;u.rate=.85;u.onerror=fail;speechSynthesis.speak(u)
+}
+function perform(action){
+ const a=task;if(!a)return;
+ if(action==='next'){if((a.type==='review'&&!listFor('mistakes').length)||(a.type==='saved'&&!listFor('favorites').length)){task=null;render();return}return drill(a.type)}
+ if(action==='sound')return playWord(a);
+ if(a.done)return;
+ if(action.startsWith('word'))a.chosen.push(+action.slice(4));
+ else if(action==='undo')a.chosen.pop();
+ else if(action.startsWith('tile')){
+ const i=+action.slice(4),v=a.tiles[i];if(a.first==null){a.first=i;a.note=''}else{
+ const prev=a.tiles[a.first];a.first=null;
+ if(prev.side===v.side){a.first=i;paint();return}
+ const ok=prev.i===v.i;if(ok)a.hit.push(v.i);record(pairs()[v.side===0?v.i:prev.i],ok);a.note=ok?t('correct'):t('incorrect');a.done=a.hit.length===5}
+ }else if(action==='check'||action.startsWith('pick')){
+ const build=a.type==='build',ok=build?a.chosen.map(i=>a.words[i]).join(' ')===a.answer:a.options[+action.slice(4)]===a.p[2];
+ a.done=true;a.note=(ok?'✓ '+t('correct'):'✕ '+t('incorrect'))+' · '+(build?a.answer:a.p[1]+' — '+a.p[2]);
+ if(!build)record(a.p,ok);else if(ok){state.daily={date:dayKey(),n:todayCount()+1};save()}
+ }
+ if(a.type==='review'&&a.done)render();else paint()
+}
+function badges(){
+ const earned=[total()>=1,total()>=5,todayCount()>=5,Object.values(state.flagBest||{}).includes(5),Object.keys(state.grammarCompleted||{}).length>=3];
+ return dashboard()+'<div class="ns-box"><h2>'+t('progress')+'</h2><div class="ns-links">'+['1 · '+t('lesson'),'5 · '+t('lessons'),'5/5 · '+tx('Бүгін','Сегодня','Today','오늘'),'5/5 · '+t('flag'),'3 · '+grammarLabelsNow().title].map((x,i)=>'<span class="ns-badge">'+(earned[i]?'🏅':'○')+' '+esc(x)+'</span>').join('')+'</div>'+
+ Object.keys(languages).map(l=>['A1','A2','B1'].map(v=>sets.every((_,i)=>level(i)!==v||state.completed[l+':'+i])?'<button class="secondary" data-cert="'+l+v+'">'+tx('Сертификат','Сертификат','Certificate','수료증')+' · '+l.toUpperCase()+' '+v+'</button>':'').join('')).join('')+'</div>'
+}
+function certificate(id){
+ const el=document.createElement('section');el.id='nsPrint';el.innerHTML='<small>NEW STEP · LANGUAGE STUDIO</small><h1>'+tx('Курс модулін аяқтау туралы сертификат','Сертификат о прохождении модуля','Module completion certificate','모듈 수료증')+'</h1><h2>'+esc(state.name||tx('оқушы','ученик','learner','학생'))+'</h2><p>'+languages[id.slice(0,2)].native+' · '+id.slice(2)+' · '+new Date().toLocaleDateString(state.ui)+'</p><p>'+tx('Тіл деңгейін ресми растамайды','Не подтверждает уровень владения языком','Does not certify proficiency','공인 어학 성적이 아닙니다')+'</p>';document.body.appendChild(el);window.print();el.remove()
+}
+let roster=[];
+function classPage(){
+ const rows=[...roster].sort((a,b)=>b.lessons-a.lessons||b.accuracy-a.accuracy);
+ return '<h1>'+classNameNS()+'</h1><section class="ns-box"><h2>'+tx('Оқушы','Ученик','Student','학생')+'</h2><p>'+tx('Есепте тек бүркеншік ат пен нәтижелер бар.','В отчёт попадут только псевдоним и результаты.','Reports contain only an alias and scores.','별명과 점수만 포함됩니다.')+'</p><form id="nsReport"><input required maxlength="32" placeholder="'+tx('Бүркеншік ат','Псевдоним','Alias','별명')+'" aria-label="Alias"><button class="primary">'+tx('Есепті жүктеу','Скачать отчёт','Download report','보고서 다운로드')+'</button></form></section><section class="ns-box"><h2>'+tx('Мұғалім кабинеті','Кабинет преподавателя','Teacher dashboard','교사용 화면')+'</h2><p>'+tx('JSON есептерін таңдаңыз. Деректер тек осы бетте сақталады.','Выбери отчёты JSON. Данные остаются в этой вкладке до обновления.','Select JSON reports. Data stays in this tab until reload.','JSON 보고서를 선택하세요. 새로고침하면 데이터가 지워집니다.')+'</p><input type="file" accept=".json" id="nsLoad" multiple><p role="status" id="nsErr"></p><h3>'+tx('Рейтинг','Рейтинг по пройденным урокам','Ranking by lessons','완료 수업 순위')+' · '+rows.length+'</h3><p>'+t('accuracy')+' · '+(rows.length?Math.round(rows.reduce((n,r)=>n+r.accuracy,0)/rows.length)+'%':'—')+'</p><ol>'+rows.map(r=>'<li>'+esc(r.alias)+' · '+r.lessons+'/'+sets.length*3+' · '+r.accuracy+'%</li>').join('')+'</ol></section>'
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='nsReport')return;e.preventDefault();const alias=e.target.querySelector('input').value.trim();if(!alias)return;
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({version:'NS1',alias,lessons:total(),accuracy:pct()})],{type:'application/json'}));link.download='NEW-STEP-'+alias+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+});
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='nsLoad')return;let bad=0;const results=new Map();
+ for(const f of e.target.files){try{if(f.size>4096)throw Error();const r=JSON.parse(await f.text());
+ if(r.version!=='NS1'||typeof r.alias!=='string'||!r.alias.trim()||r.alias.length>32||![r.lessons,r.accuracy].every(Number.isInteger)||r.lessons<0||r.lessons>sets.length*3||r.accuracy<0||r.accuracy>100||results.has(r.alias))throw Error();results.set(r.alias,r)}catch{bad++}}
+ roster=[...results.values()];if(location.hash==='#class'){render();if(bad)$('#nsErr').textContent=tx('Өткізілді','Пропущено файлов или дублей','Skipped files or duplicates','건너뜀')+' · '+bad}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.fav){const p=JSON.parse(d.fav),rows=listFor('favorites'),on=rows.some(x=>pairId(x)===d.fav);
+ state.favorites=on?rows.filter(x=>pairId(x)!==d.fav):[p,...rows];save();b.textContent=on?'☆':'★';b.setAttribute('aria-pressed',String(!on));if(location.hash==='#favorites'){task=null;render()}else if($('.ns-hub'))$('.ns-hub').outerHTML=dashboard()}
+ if(d.drill)drill(d.drill);if(d.task)perform(d.task);if(d.cert)certificate(d.cert)
+});
+window.addEventListener('hashchange',()=>{task=null;window.scrollTo?.(0,0)});
 
 const dictionaryLabels={
  kk:{all:'Барлығы',en:'Ағылшын',ru:'Орыс',ko:'Корей',intro:'Сөзді қазақша, орысша, ағылшынша немесе корейше енгізіңіз.',draft:'TOPIK аудармалары машиналық тәсілмен жасалған, қателер болуы мүмкін.',loading:'Сөздіктер жүктелуде…',error:'Кейбір сөздіктер жүктелмеді. Қайта іздеп көріңіз.',found:'Табылды',none:'Сөз табылмады.'},
@@ -192,16 +338,18 @@ const dictSources={'en-kk-pairs.json':'en','ru-kk-pairs.json':'ru','word-pairs.j
 const sourceStatus={},dictionaryIndexRows=[],dictionarySeen=new Set();
 let searchTimer=null;
 const verifiedCorrections={
- ko:{'오다':'келу','바다':'теңіз','사람':'адам','없다':'жоқ','달':'ай','안녕하세요':'сәлеметсіз бе'},
+ ko:{'오다':'келу','바다':'теңіз','사람':'адам','없다':'жоқ','달':'ай','안녕하세요':'сәлеметсіз бе','박사':'ғылым докторы','아이디':'пайдаланушы аты, ID','있다':'бар, болу','고등학교':'жоғары мектеп (10–12 сыныптар)'},
  en:{'a big cup':'үлкен кесе'},
 };
 function indexPair(lang,word,translation,level=0){
- if(typeof word==='string')translation=verifiedCorrections[lang]?.[normalizeSearch(word)]||translation;
+ if(lang==='ru'&&word==='привет'&&translation==='сәлемдеме')return; if(typeof word==='string')translation=Object.hasOwn(verifiedCorrections[lang]||{},normalizeSearch(word))?verifiedCorrections[lang][normalizeSearch(word)]:translation;
  if(typeof word!=='string'||typeof translation!=='string'||!word.trim()||!translation.trim())return;
  if(lang==='en'&&(!/[a-z]/i.test(word)||/[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(word)))return;
  if(lang==='ru'&&(/[a-z]/i.test(word)||!/[А-Яа-яЁё]/.test(word)))return;
  if(lang==='ru'&&translation.split(/\s+/).some(w=>/^[а-яё]{4,}(?:ая|ое|ый|ий|ого|ому|ться)$/iu.test(w)))return;
  if(lang==='ko'&&!/[가-힣]/.test(word))return;
+ translation=[...new Set(translation.split(/,\s*/).map(x=>x.trim()).filter(Boolean))].join(', ');
+ if(!translation)return;
  const a=normalizeSearch(word),b=normalizeSearch(translation),id=lang+'|'+a+'|'+b;
  if(dictionarySeen.has(id)){if(level){const existing=dictionaryIndexRows.find(r=>r.lang===lang&&r.a===a&&r.b===b);if(existing)existing.level=level}return}dictionarySeen.add(id);
  dictionaryIndexRows.push({lang,word,translation,level,a,b,short:lang==='en'?a.replace(/^(to|a|an|the) /,''):a});
@@ -244,12 +392,12 @@ function dictionaryMatches(q,filter='all'){
   const exact=row.a===q||row.b===q||row.short===q;
   const prefix=row.a.startsWith(q)||row.b.startsWith(q)||row.short.startsWith(q);
   if(!exact&&!prefix&&!row.a.includes(q)&&!row.b.includes(q))continue;
-  const n=exact?0:prefix?1:2;if(buckets[n].length<80)buckets[n].push(row);
+  const n=exact?0:prefix?1:2;buckets[n].push(row);
  }
- return buckets.flat().slice(0,80);
+ return buckets.flat();
 }
 function wordsPage(){
- const l=dl();return '<h1 class="page-title">'+esc(t('words'))+'</h1><section class="dictionary-toolbar"><div><strong>'+esc(l.intro)+'</strong><p>'+esc(l.draft)+'</p></div>'+
+ const l=dl();return dashboard()+'<h1 class="page-title">'+esc(t('words'))+'</h1><section class="dictionary-toolbar"><div><strong>'+esc(l.intro)+'</strong><p>'+esc(l.draft)+'</p></div>'+
  '<input id="wordSearch" type="search" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(wordQuery)+'"></section>'+
  '<div class="tabs" role="group" aria-label="'+esc(t('words'))+'">'+['all','en','ru','ko','topik1','topik2'].map(lg=>'<button data-dict-filter="'+lg+'" aria-pressed="'+(dictionaryFilter===lg)+'" class="'+(dictionaryFilter===lg?'active':'')+'">'+esc(l[lg]||({topik1:'TOPIK I',topik2:'TOPIK II'})[lg])+'</button>').join('')+'</div>'+
  '<p id="dictionaryStatus" class="muted" role="status"></p><div id="dictionaryResults"></div>';
@@ -261,7 +409,7 @@ function dictionaryCards(rows,q){
   const word=reverse?r.translation:r.word,translation=reverse?r.word:r.translation,lang=reverse?'kk':r.lang,other=reverse?r.lang:'kk';
   const badge=r.level?' · TOPIK '+(r.level===1?'I':'II'):'';
   return '<div class="word"><b>'+esc(word)+' <small class="muted">'+tags[lang]+badge+'</small></b><span>'+esc(translation)+' <small class="muted">'+tags[other]+'</small></span>'+
-  '<button class="speaker" title="'+esc(t('listen'))+'" aria-label="'+esc(t('listen'))+'" data-say="'+esc(word)+'" data-say-locale="'+locales[lang]+'">🔊</button></div>';
+  '<button class="speaker" title="'+esc(t('listen'))+'" aria-label="'+esc(t('listen'))+'" data-say="'+esc(word)+'" data-say-locale="'+locales[lang]+'">🔊</button>'+favorite([r.lang,r.word,r.translation])+'</div>';
  }).join('')+'</div>';
 }
 function updateWordSearch(){
@@ -280,12 +428,12 @@ function updateWordSearch(){
  }
  loadDictionarySources();
  const rows=dictionaryMatches(q,dictionaryFilter);
- results.innerHTML=dictionaryCards(rows,q);
+ results.innerHTML=dictionaryCards(rows.slice(0,topikVisible),q)+(rows.length>topikVisible?'<button class="secondary" id="moreTopik">'+tx('Тағы көрсету','Показать ещё','Show more','더 보기')+'</button>':'');
  const statuses=Object.values(sourceStatus);
  status.textContent=[rows.length?l.found+': '+rows.length:statuses.includes('loading')?l.loading:l.none,rows.length&&statuses.includes('loading')?l.loading:'',statuses.includes('error')?l.error:''].filter(Boolean).join(' · ');
 }
 
-function startQuiz(){session={i:0,score:0,selected:null,checked:false,questions:shuffled(sets[activeTopic]).map(row=>({row,options:shuffled([row,...shuffled(sets[activeTopic].filter(r=>r!==row)).slice(0,3)])}))};go('quiz/'+activeLang+'/'+activeTopic)}
+function startQuiz(){session={topic:activeTopic,lang:activeLang,i:0,score:0,selected:null,checked:false,questions:shuffled(sets[activeTopic]).map(row=>({row,options:shuffled([row,...shuffled(sets[activeTopic].filter(r=>r!==row)).slice(0,3)])}))};go('quiz/'+activeLang+'/'+activeTopic)}
 function quizPage(){if(!session)return lessonPage();let q=session.questions[session.i];if(!q)return '<section class="panel quiz"><h1>'+t('result')+'</h1><div class="question">'+session.score+' / 5</div><p class="reward">'+(session.earned?t('reward')+': +10':t('noReward'))+'</p><button class="primary" data-go="courses">'+t('courses')+'</button> <button class="secondary" id="startQuiz">'+t('again')+'</button></section>';return '<section class="panel quiz"><div class="quiz-actions"><span class="muted">'+t('lesson')+' '+(activeTopic+1)+'</span><b>'+(session.i+1)+' / 5</b></div><div class="progress"><div style="width:'+session.i*20+'%"></div></div><p class="muted">'+t('meaning')+'</p><div class="question">'+esc(q.row[cols[activeLang]])+'</div><div class="options">'+q.options.map((r,i)=>'<button class="option '+(session.checked?(r===q.row?'correct':session.selected===i?'wrong':''):session.selected===i?'selected':'')+'" data-answer="'+i+'" '+(session.checked?'disabled':'')+'>'+esc(gloss(r))+'</button>').join('')+'</div>'+(session.checked?'<div class="feedback">'+(q.options[session.selected]===q.row?t('correct'):t('incorrect')+' '+esc(gloss(q.row)))+'</div>':'')+'<div class="quiz-actions"><button class="secondary" data-go="lesson">'+t('back')+'</button><button id="checkQuiz" class="primary" '+(session.selected===null?'disabled':'')+'>'+t(session.checked?(session.i===4?'finish':'next'):'check')+'</button></div></section>'}
 
 const flagCopy={
@@ -322,13 +470,14 @@ function newFlagGame(level){
 function flagImage(code){
  return '<img class="flag-picture" alt="'+esc(fc().flag)+'" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(flagArt[code])+'">';
 }
-function gamePage(){
+function gamePage(){return (game?'':'<div class="ns-links"><a href="#practice">'+names().match+' · '+names().mix+' →</a></div>')+flagPage()}
+function flagPage(){
  const l=fc();if(flagArtStatus==='idle')loadFlagArt();
  const artNotice=flagArtStatus==='error'?'<p role="alert">'+esc(l.error)+' <button class="secondary" id="flagRetryArt">'+esc(l.retry)+'</button></p>':flagArtStatus!=='ready'?'<p role="status">'+esc(l.loading)+'</p>':'';
  if(!game){
   const best=state.flagBest||{};
   return '<section class="panel flag-panel"><h1 class="page-title">🌍 '+esc(t('flag'))+'</h1><h2>'+esc(l.levels)+'</h2><p class="muted">'+esc(l.cost)+'</p>'+
-  '<div class="flag-levels">'+l.names.map((name,i)=>'<button class="flag-level '+(flagLevel===i?'selected':'')+'" data-flag-level="'+i+'" aria-pressed="'+(flagLevel===i)+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+esc(name)+'</b><small>'+esc(l.desc[i])+'</small>'+(best[i]!==undefined?'<small>'+esc(l.best)+': '+best[i]+'/5</small>':'')+'</button>').join('')+'</div>'+
+  '<div class="flag-levels">'+l.names.map((name,i)=>'<button class="flag-level '+(flagLevel===i?'selected':'')+'" data-flag-level="'+i+'" aria-pressed="'+(flagLevel===i)+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+esc(name)+'</b><small>'+esc(l.desc[i])+'</small>'+(best[i]!==undefined?'<small>'+esc(l.best)+': '+esc(best[i])+'/5</small>':'')+'</button>').join('')+'</div>'+
   artNotice+'<button class="primary" id="startGame" '+(flagArtStatus!=='ready'?'disabled':'')+'>'+esc(l.start)+'</button><p class="error" id="gameError" role="status"></p></section>';
  }
  if(game.finished)return '<section class="panel flag-panel"><h1>'+esc(l.finish)+'</h1><p class="flag-score">'+game.score+'/5</p><p>'+esc(l.score)+'</p>'+
@@ -344,7 +493,7 @@ function gamePage(){
 
 function profilePage(){
  const l=cc();
- return '<h1 class="page-title">'+esc(t('profile'))+'</h1><div class="panel"><p class="notice">'+esc(l.local)+'</p><form id="profileForm" class="profile-form"><label for="personName">'+esc(t('name'))+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+esc(t('save'))+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div>'+
+ return dashboard()+'<h1 class="page-title">'+esc(t('profile'))+'</h1><div class="panel"><p class="notice">'+esc(cloudReady?'☁ '+state.name:l.local)+'</p><form id="profileForm" class="profile-form"><label for="personName">'+esc(t('name'))+'</label><input id="personName" maxlength="45" value="'+esc(state.name)+'" autocomplete="given-name"><button class="primary" type="submit">'+esc(t('save'))+'</button><div id="saved" role="status"></div></form><div class="profile-divider"></div>'+
  (NewStepCloud.user()?'<button class="auth-link" id="accountLogout">'+esc(l.logout)+'</button>':NewStepCloud.enabled?'<button class="auth-link" data-go="register">'+esc(l.signup)+' / '+esc(l.login)+'</button>':'')+'</div>';
 }
 const accountCopy={
@@ -357,7 +506,7 @@ const cc=()=>accountCopy[state.ui]||accountCopy.kk;
 function registerPage(){
  const l=cc(),cloud=NewStepCloud.enabled,mode=authMode;
  if(NewStepCloud.isRecovery())return '<section class="auth-shell"><section class="auth-card"><h1>'+esc(l.recover)+'</h1><form id="resetForm" class="auth-form"><label for="resetPass">'+esc(l.pass)+'</label><input id="resetPass" type="password" autocomplete="new-password" minlength="8" required><label for="resetConfirm">'+esc(l.confirm)+'</label><input id="resetConfirm" type="password" autocomplete="new-password" minlength="8" required><button class="auth-submit" type="submit">'+esc(l.recover)+'</button><p id="resetStatus" role="status"></p></form></section></section>';
- return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+esc(cloud?l.cloud:l.guest)+'</h1><p class="auth-lead">'+esc(l.local)+'</p>'+
+ return '<section class="auth-shell"><section class="auth-card"><img class="auth-logo" src="newstep-logo-v2.webp" alt="NEW STEP"><h1>'+esc(cloud?l.cloud:l.guest)+'</h1><p class="auth-lead">'+esc(cloudReady?'☁ '+state.name:l.local)+'</p>'+
  (cloud?'<div class="tabs"><button data-auth-mode="signup" class="'+(mode==='signup'?'active':'')+'">'+esc(l.signup)+'</button><button data-auth-mode="login" class="'+(mode==='login'?'active':'')+'">'+esc(l.login)+'</button></div>':'')+
  '<form id="accountForm" class="auth-form">'+(cloud?'<label for="accountEmail">'+esc(l.email)+'</label><input id="accountEmail" type="email" autocomplete="email" required><label for="accountPass">'+esc(l.pass)+'</label><input id="accountPass" type="password" autocomplete="'+(mode==='signup'?'new-password':'current-password')+'" minlength="8" required>'+(mode==='signup'?'<label for="accountConfirm">'+esc(l.confirm)+'</label><input id="accountConfirm" type="password" autocomplete="new-password" minlength="8" required>':''):'<label for="guestName">'+esc(l.name)+'</label><input id="guestName" maxlength="45" autocomplete="given-name" required>')+
  '<button class="auth-submit" type="submit">'+esc(cloud?(mode==='signup'?l.signup:l.login):l.guest)+'</button><p id="accountStatus" role="status" aria-live="polite"></p></form>'+
@@ -366,13 +515,24 @@ function registerPage(){
  '<a class="auth-browse" href="#courses">'+esc(t('all'))+'</a></section></section>';
 }
 function trialPage(){const days=trialDaysLeft();return '<section class="trial-shell"><div class="trial-card"><div class="auth-mark">NEW STEP · A1</div><h1>'+ac('trialTitle')+'</h1><p>'+ (days?ac('trialLead'):ac('trialExpired')) +'</p><div class="trial-number">'+days+' <span>'+ac('trialDays')+'</span></div><a class="auth-submit trial-button" href="#courses">'+ac('trialButton')+'</a></div></section>'}
-function progressPage(){return '<h1 class="page-title">'+t('progress')+'</h1>'+walletPanel()+'<div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
-function render(){let p=location.hash.slice(1)||(state.registered?'home':'register');
- const route=/^(lesson|quiz)\/(en|ko|ru)\/(\d+)$/.exec(p);
- if(route&&Number(route[3])<sets.length){activeLang=route[2];activeTopic=Number(route[3]);p=route[1];}
+function progressPage(){return badges()+'<h1 class="page-title">'+t('progress')+'</h1>'+walletPanel()+'<div class="panel">'+metrics()+'</div><div class="section-head"><h2>'+t('courses')+'</h2></div><div class="courses">'+Object.keys(languages).map(courseCard).join('')+'</div>'}
+function render(){if(typeof lastPath==='undefined'||lastPath!==location.hash){task=null;lastPath=location.hash}let p=location.hash.slice(1)||(state.registered?'home':'register');
+ if(state.registered&&!state.trialStartedAt&&!cloudReady){state.trialStartedAt=Date.now();save()}
+ if(p==='practice'&&state.lastLesson&&/^(ko|en|ru)$/.test(state.lastLesson.lang)&&sets[state.lastLesson.i]){activeLang=state.lastLesson.lang;activeTopic=state.lastLesson.i}
+ if(p.startsWith('courses/')){const l=p.split('/')[1];if(Object.hasOwn(languages,l))activeLang=l;p='courses'}
+ if(p==='practice'&&(!unlocked(activeLang,activeTopic)||!trialActive()))activeTopic=0;
+ 
+ const route=/^(lesson|quiz|practice)\/(en|ko|ru)\/(\d+)$/.exec(p);
+ if((p==='lesson'||p==='quiz')&&!unlocked(activeLang,activeTopic))p='courses';if(route&&Number(route[3])<sets.length){activeLang=route[2];activeTopic=Number(route[3]);p=route[1];
+ if(session&&(session.topic!==activeTopic||session.lang!==activeLang))session=null;
+ if(!state.registered){state.pendingLesson=route[0];p='register'}
+ else if(!trialActive())p='trial';
+ else if(!unlocked(activeLang,activeTopic))p='courses';
+ else if(p==='lesson'){state.lastLesson={lang:activeLang,i:activeTopic};save()}
+ }
 
  const grammarMatch=/^grammar-(\d+)$/.exec(p);
- if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='lesson';if(p==='trial')p='courses';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false');syncMenuAccess()}
+ if(grammarMatch&&Number(grammarMatch[1])>=1&&Number(grammarMatch[1])<=koreanGrammar.length){activeGrammar=Number(grammarMatch[1])-1;activeLang='ko';p='grammar'}if(!['practice','review','favorites','class','home','courses','words','lesson','quiz','game','profile','register','trial','progress','grammar'].includes(p))p=state.registered?'home':'register';if(p==='home'&&!state.registered)p='register';if((p==='lesson'||p==='quiz')&&!state.registered)p='register';else if((p==='lesson'||p==='quiz')&&state.registered&&!trialActive())p='trial';if(p==='quiz'&&!session)p='lesson';document.body.classList.toggle('auth-landing',p==='register');header(p);let fn={practice:practicePage,review:()=>shelf("mistakes"),favorites:()=>shelf("favorites"),class:classPage,home,grammar:grammarPage,courses:coursePage,words:wordsPage,lesson:lessonPage,quiz:quizPage,game:gamePage,profile:profilePage,register:registerPage,trial:trialPage,progress:progressPage}[p]||home;$('#view').innerHTML=fn();if(p==='words')updateWordSearch();$('.sidebar').classList.remove('open');$('.mobile-menu').setAttribute('aria-expanded','false');syncMenuAccess()}
 window.addEventListener('hashchange',render);
 $('#ui').addEventListener('change',e=>{state.ui=e.target.value;save();render()});
 $('#profileButton').addEventListener('click',()=>go('profile'));
@@ -388,18 +548,18 @@ document.querySelector('.mobile-menu').addEventListener('click',syncMenuAccess);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.sidebar,.mobile-menu'))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.sidebar').classList.contains('open')){closeMenu();$('.mobile-menu').focus()}});
 function cloudSnapshot(){
- const keys=['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest'];
+ const keys=['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest','favorites','mistakes','daily','lastLesson'];
  return Object.fromEntries(keys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]));
 }
 function cloudNotice(){
  let el=$('#syncNotice');if(!el){el=document.createElement('div');el.id='syncNotice';el.setAttribute('role','status');el.className='sync-notice';document.body.appendChild(el)}el.textContent=cc().sync;
 }
 function enterGuest(){
- state.registered=true;state.trialStartedAt=null;save();go('home');
+ state.registered=true;state.trialStartedAt ||= Date.now();const next=state.pendingLesson;delete state.pendingLesson;save();go(next||'home');
 }
 function applyCloudProgress(progress){
  if(!progress||typeof progress!=='object')return;
- for(const k of ['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest'])if(progress[k]!==undefined)state[k]=progress[k];
+ for(const k of ['name','coins','completed','attempted','correct','wallet','grammarCompleted','flagBest','favorites','mistakes','daily','lastLesson'])if(progress[k]!==undefined)state[k]=progress[k];
 }
 async function enterAccount(user,importGuest=false,keepRoute=false){
  const guest=cloudSnapshot();
@@ -408,10 +568,15 @@ async function enterAccount(user,importGuest=false,keepRoute=false){
  cloudReady=false;storageKey='newstep-user-'+user.id;
  const ui=state.ui;
  state={ui,name:'',coins:20,completed:{},attempted:0,correct:0,registered:true,trialStartedAt:null,wallet:{earned:0,spent:0,entries:[{amount:20,reason:'opening',at:Date.now()}]}};
- if(remote)applyCloudProgress(remote);else if(importGuest)applyCloudProgress(guest);
- if(!state.name)state.name=String(user.email||'').split('@')[0].slice(0,45);
+ state.trialStartedAt=Date.parse(user.created_at)||null;trialOffset=NewStepCloud.offset();if(remote)applyCloudProgress(remote);else if(importGuest)applyCloudProgress(guest);
+ if(typeof state.name!=='string')state.name='';
+ for(const key of ['coins','attempted','correct'])if(!Number.isSafeInteger(state[key])||state[key]<0)state[key]=0;
+ for(const key of ['completed','grammarCompleted','flagBest'])if(!state[key]||typeof state[key]!=='object')state[key]={};
+ if(!Array.isArray(state.wallet?.entries))state.wallet={entries:[],earned:0,spent:0};
+ for(const key of ['favorites','mistakes'])state[key]=listFor(key).filter(x=>Array.isArray(x)&&x.length===3&&Object.hasOwn(languages,x[0])&&x.every(v=>typeof v==='string'));
+ if(!state.name)state.name=tx('оқушы','ученик','learner','학생');
  cloudReady=true;save();
- if(keepRoute)render();else go('home');
+ session=null;game=null;task=null;grammarSession=null;roster=[];if(keepRoute&&location.hash!=='#register')render();else go('home');
 }
 document.addEventListener('submit',async e=>{
  if(e.target.id==='resetForm'){
@@ -423,7 +588,7 @@ document.addEventListener('submit',async e=>{
  if(e.target.id==='profileForm'){e.preventDefault();state.name=$('#personName').value.trim();save();render();$('#saved').textContent=t('saved');return}
  if(e.target.id!=='accountForm')return;
  e.preventDefault();const status=$('#accountStatus'),button=e.target.querySelector('button[type=submit]'),l=cc();
- if(!NewStepCloud.enabled){state.name=$('#guestName').value.trim().slice(0,45);enterGuest();return}
+ if(!NewStepCloud.enabled){state.name=$('#guestName').value.trim().slice(0,45);if(!state.name){status.textContent=l.name;return}enterGuest();return}
  const email=$('#accountEmail').value.trim(),pass=$('#accountPass').value;
  if(authMode==='signup'&&pass!==$('#accountConfirm').value){status.textContent=l.mismatch;return}
  button.disabled=true;
@@ -449,9 +614,9 @@ if(b.id==='recoverAccount'){
  NewStepCloud.recover(email.value.trim()).then(()=>{status.textContent=cc().sent}).catch(()=>{status.textContent=cc().error});return
 }
 if(b.id==='accountLogout'){
- b.disabled=true;NewStepCloud.logout().then(()=>{cloudReady=false;storageKey='newstep-v1';
+ b.disabled=true;NewStepCloud.logout().then(()=>{cloudReady=false;trialOffset=0;storageKey='newstep-v1';
  try{state={ui:state.ui,name:'',coins:20,completed:{},attempted:0,correct:0,registered:false,trialStartedAt:null,...JSON.parse(localStorage.getItem(storageKey)||'{}')}}catch{}
- go('register')}).catch(()=>{b.disabled=false;cloudNotice()});return
+ session=null;game=restoreFlagGame(state.flagSession);grammarSession=null;task=null;roster=[];go('register')}).catch(()=>{b.disabled=false;cloudNotice()});return
 }
 if(d.dictFilter!==undefined){dictionaryFilter=d.dictFilter;topikVisible=40;render();return}
 if(b.id==='moreTopik'){topikVisible+=80;updateWordSearch();return}
@@ -467,12 +632,12 @@ if(d.grammarQuestion!==undefined&&grammarSession){
  render();return;
 }
 if(b.id==='grammarRetry'){grammarSession=null;render();return}
-if(d.go){go(d.go==='lesson'?'lesson/'+activeLang+'/'+activeTopic:d.go);return}if(d.course){activeLang=d.course;if(!state.registered)go('register');else if(!trialActive())go('trial');else go('courses');return}if(d.lang){activeLang=d.lang;render();return}if(d.topic!==undefined){if(!state.registered){go('register');return}if(!trialActive()){go('trial');return}activeTopic=Number(d.topic);session=null;go('lesson/'+activeLang+'/'+activeTopic);return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=d.sayLocale||languages[activeLang].tts;u.rate=.85;
+if(d.go){go(d.go==='lesson'?'lesson/'+activeLang+'/'+activeTopic:d.go);return}if(d.course||d.lang){activeLang=d.course||d.lang;activeTopic=0;go('courses/'+activeLang);return}if(d.topic!==undefined){activeTopic=Number(d.topic);session=null;go('lesson/'+activeLang+'/'+activeTopic);return}if(d.say!==undefined){if(!('speechSynthesis' in window)){alert(t('noSpeech'));return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.say);u.lang=d.sayLocale||languages[activeLang].tts;u.rate=.85;
  const voices=speechSynthesis.getVoices(),locale=u.lang.toLowerCase(),voice=voices.find(v=>v.lang.toLowerCase().replace('_','-')===locale)||voices.find(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale.split('-')[0]);
  if(voice)u.voice=voice;
  if(!voice&&voices.length&&locale.startsWith('kk')){alert(({kk:'Қазақша дауыс құрылғыда жоқ.',ru:'На устройстве нет казахского голоса.',en:'No Kazakh voice is installed.',ko:'카자흐어 음성이 설치되지 않았습니다.'})[state.ui]);return}
  speechSynthesis.speak(u);return}
-if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;changeCoins(10,'lesson');session.earned=true;save()}}}render();return}
+if(b.id==='startQuiz'){startQuiz();return}if(d.answer!==undefined&&session&&!session.checked){session.selected=Number(d.answer);render();return}if(b.id==='checkQuiz'&&session){const q=session.questions[session.i];if(!session.checked){if(session.selected===null)return;session.checked=true;state.attempted++;if(q.options[session.selected]===q.row){session.score++;state.correct++}record([activeLang,q.row[cols[activeLang]],q.row[0]],q.options[session.selected]===q.row);save()}else{session.i++;session.checked=false;session.selected=null;if(session.i===5){const key=activeLang+':'+activeTopic;if(session.score>=4&&!state.completed[key]){state.completed[key]=true;changeCoins(10,'lesson');session.earned=true;save()}}}render();return}
 
 if(d.flagLevel!==undefined&&!game){const n=Number(d.flagLevel);if(Number.isInteger(n)&&flagData.levels[n]){flagLevel=n;render()}return}
 if(b.id==='flagRetryArt'){flagArtStatus='idle';render();return}
