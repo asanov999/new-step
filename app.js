@@ -179,30 +179,46 @@ function koreanLessonPage(){
 function lessonPage(){if(activeLang==='ko')return koreanLessonPage();const guide=activeLang==='ko'?koreanGuide[activeTopic%koreanGuide.length]:null;const ex=guide?[guide[0],guide[2]]:(lessonExamples[activeTopic]||lessonExamples[0]);const source=guide?'Қазақша-кәрісше грамматикалық анықтама негізінде жасалды.':t('dictionarySource');return '<button class="secondary" data-go="courses">'+t('back')+'</button><div class="section-head"><h2>'+t('lesson')+' '+(activeTopic+1)+' · '+t('topics')[activeTopic]+'</h2><span class="level">A1</span></div><p class="page-intro">'+t('lessonIntro')+'</p><section class="lesson-guide"><span class="guide-label">NEW STEP · A1</span><h3>'+esc(ex[0])+'</h3><p>'+esc(ex[1])+'</p><small>'+source+'</small></section>'+wordList(sets[activeTopic])+'<div class="section-head"><button class="primary" id="startQuiz">'+t('quiz')+'</button></div>'}
 
 const dictionaryLabels={
- kk:{all:'Барлығы',en:'Ағылшын',ru:'Орыс',ko:'Корей',intro:'Сөзді қазақша, орысша, ағылшынша немесе корейше енгізіңіз.',draft:'Кітаптан танылған мәтінде қателер болуы мүмкін.',loading:'Сөздіктер жүктелуде…',error:'Кейбір сөздіктер жүктелмеді. Қайта іздеп көріңіз.',found:'Табылды',none:'Сөз табылмады.'},
- ru:{all:'Все',en:'Английский',ru:'Русский',ko:'Корейский',intro:'Введите слово на казахском, русском, английском или корейском.',draft:'В распознанных черновиках возможны ошибки.',loading:'Словари загружаются…',error:'Часть словарей не загрузилась. Повторите поиск.',found:'Найдено',none:'Слово не найдено.'},
- en:{all:'All',en:'English',ru:'Russian',ko:'Korean',intro:'Search in Kazakh, Russian, English or Korean.',draft:'The scanned drafts may contain recognition errors.',loading:'Loading dictionaries…',error:'Some dictionaries could not be loaded. Try again.',found:'Found',none:'No words found.'},
- ko:{all:'전체',en:'영어',ru:'러시아어',ko:'한국어',intro:'카자흐어, 러시아어, 영어, 한국어로 검색하세요.',draft:'인식된 초안에 오류가 있을 수 있습니다.',loading:'사전을 불러오는 중…',error:'일부 사전을 불러오지 못했습니다. 다시 검색해 주세요.',found:'검색 결과',none:'단어를 찾지 못했습니다.'}
+ kk:{all:'Барлығы',en:'Ағылшын',ru:'Орыс',ko:'Корей',intro:'Сөзді қазақша, орысша, ағылшынша немесе корейше енгізіңіз.',draft:'TOPIK аудармалары машиналық тәсілмен жасалған, қателер болуы мүмкін.',loading:'Сөздіктер жүктелуде…',error:'Кейбір сөздіктер жүктелмеді. Қайта іздеп көріңіз.',found:'Табылды',none:'Сөз табылмады.'},
+ ru:{all:'Все',en:'Английский',ru:'Русский',ko:'Корейский',intro:'Введите слово на казахском, русском, английском или корейском.',draft:'Переводы TOPIK созданы автоматически и могут содержать ошибки.',loading:'Словари загружаются…',error:'Часть словарей не загрузилась. Повторите поиск.',found:'Найдено',none:'Слово не найдено.'},
+ en:{all:'All',en:'English',ru:'Russian',ko:'Korean',intro:'Search in Kazakh, Russian, English or Korean.',draft:'TOPIK translations are machine-generated and may contain errors.',loading:'Loading dictionaries…',error:'Some dictionaries could not be loaded. Try again.',found:'Found',none:'No words found.'},
+ ko:{all:'전체',en:'영어',ru:'러시아어',ko:'한국어',intro:'카자흐어, 러시아어, 영어, 한국어로 검색하세요.',draft:'TOPIK 자동 번역에는 오류가 있을 수 있습니다.',loading:'사전을 불러오는 중…',error:'일부 사전을 불러오지 못했습니다. 다시 검색해 주세요.',found:'검색 결과',none:'단어를 찾지 못했습니다.'}
 };
 const dl=()=>dictionaryLabels[state.ui]||dictionaryLabels.kk;
 const normalizeSearch=value=>String(value).normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/́/g,'').replace(/\s+/g,' ').trim();
 const dictSources={'en-kk-pairs.json':'en','ru-kk-pairs.json':'ru','word-pairs.json':'legacy'};
 const sourceStatus={},dictionaryIndexRows=[],dictionarySeen=new Set();
 let searchTimer=null;
-function indexPair(lang,word,translation){
+function indexPair(lang,word,translation,level=0){
  if(typeof word!=='string'||typeof translation!=='string'||!word.trim()||!translation.trim())return;
  if(lang==='en'&&(!/[a-z]/i.test(word)||/[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]/.test(word)))return;
  if(lang==='ru'&&(/[a-z]/i.test(word)||!/[А-Яа-яЁё]/.test(word)))return;
  if(lang==='ru'&&translation.split(/\s+/).some(w=>/^[а-яё]{4,}(?:ая|ое|ый|ий|ого|ому|ться)$/iu.test(w)))return;
  if(lang==='ko'&&!/[가-힣]/.test(word))return;
  const a=normalizeSearch(word),b=normalizeSearch(translation),id=lang+'|'+a+'|'+b;
- if(dictionarySeen.has(id))return;dictionarySeen.add(id);
- dictionaryIndexRows.push({lang,word,translation,a,b,short:lang==='en'?a.replace(/^(to|a|an|the) /,''):a});
+ if(dictionarySeen.has(id)){if(level){const existing=dictionaryIndexRows.find(r=>r.lang===lang&&r.a===a&&r.b===b);if(existing)existing.level=level}return}dictionarySeen.add(id);
+ dictionaryIndexRows.push({lang,word,translation,level,a,b,short:lang==='en'?a.replace(/^(to|a|an|the) /,''):a});
 }
 for(const row of sets.flat()){
  indexPair('en',row[1],row[0]);indexPair('ru',row[3],row[0]);indexPair('ko',row[2],row[0]);
 }
+function loadTopikSource(){
+ const file='topik-ko-kk.json';
+ if(sourceStatus[file])return;
+ sourceStatus[file]='loading';
+ fetch(file+'?v=topik-1').then(r=>{if(!r.ok)throw Error('TOPIK unavailable');return r.json()}).then(rows=>{
+  if(!Array.isArray(rows))throw Error('Invalid TOPIK dictionary');
+  for(const r of rows)if(Array.isArray(r)&&(r[2]===1||r[2]===2))indexPair('ko',r[0],r[1],r[2]);
+  sourceStatus[file]='ready';if($('#wordSearch'))updateWordSearch();
+ }).catch(()=>{sourceStatus[file]='error';if($('#wordSearch'))updateWordSearch()});
+}
+function matchesDictionaryFilter(row,filter){
+ if(filter==='topik1'||filter==='topik2')return row.lang==='ko'&&row.level===(filter==='topik1'?1:2);
+ return filter==='all'||row.lang===filter;
+}
+let topikVisible=40;
 function loadDictionarySources(){
+ loadTopikSource();
  for(const [file,lang] of Object.entries(dictSources)){
   if(sourceStatus[file])continue;
   sourceStatus[file]='loading';
@@ -217,7 +233,7 @@ function loadDictionarySources(){
 function dictionaryMatches(q,filter='all'){
  const buckets=[[],[],[]];
  for(const row of dictionaryIndexRows){
-  if(filter!=='all'&&row.lang!==filter)continue;
+  if(!matchesDictionaryFilter(row,filter))continue;
   const exact=row.a===q||row.b===q||row.short===q;
   const prefix=row.a.startsWith(q)||row.b.startsWith(q)||row.short.startsWith(q);
   if(!exact&&!prefix&&!row.a.includes(q)&&!row.b.includes(q))continue;
@@ -228,7 +244,7 @@ function dictionaryMatches(q,filter='all'){
 function wordsPage(){
  const l=dl();return '<h1 class="page-title">'+esc(t('words'))+'</h1><section class="dictionary-toolbar"><div><strong>'+esc(l.intro)+'</strong><p>'+esc(l.draft)+'</p></div>'+
  '<input id="wordSearch" type="search" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(wordQuery)+'"></section>'+
- '<div class="tabs" role="group" aria-label="'+esc(t('words'))+'">'+['all','en','ru','ko'].map(lg=>'<button data-dict-filter="'+lg+'" aria-pressed="'+(dictionaryFilter===lg)+'" class="'+(dictionaryFilter===lg?'active':'')+'">'+esc(l[lg])+'</button>').join('')+'</div>'+
+ '<div class="tabs" role="group" aria-label="'+esc(t('words'))+'">'+['all','en','ru','ko','topik1','topik2'].map(lg=>'<button data-dict-filter="'+lg+'" aria-pressed="'+(dictionaryFilter===lg)+'" class="'+(dictionaryFilter===lg?'active':'')+'">'+esc(l[lg]||({topik1:'TOPIK I',topik2:'TOPIK II'})[lg])+'</button>').join('')+'</div>'+
  '<p id="dictionaryStatus" class="muted" role="status"></p><div id="dictionaryResults"></div>';
 }
 function dictionaryCards(rows,q){
@@ -236,7 +252,8 @@ function dictionaryCards(rows,q){
  return '<div class="words">'+rows.map(r=>{
   const reverse=Boolean(q&&(r.b===q||(!r.a.includes(q)&&r.b.includes(q))));
   const word=reverse?r.translation:r.word,translation=reverse?r.word:r.translation,lang=reverse?'kk':r.lang,other=reverse?r.lang:'kk';
-  return '<div class="word"><b>'+esc(word)+' <small class="muted">'+tags[lang]+'</small></b><span>'+esc(translation)+' <small class="muted">'+tags[other]+'</small></span>'+
+  const badge=r.level?' · TOPIK '+(r.level===1?'I':'II'):'';
+  return '<div class="word"><b>'+esc(word)+' <small class="muted">'+tags[lang]+badge+'</small></b><span>'+esc(translation)+' <small class="muted">'+tags[other]+'</small></span>'+
   '<button class="speaker" title="'+esc(t('listen'))+'" aria-label="'+esc(t('listen'))+'" data-say="'+esc(word)+'" data-say-locale="'+locales[lang]+'">🔊</button></div>';
  }).join('')+'</div>';
 }
@@ -244,8 +261,13 @@ function updateWordSearch(){
  if(!$('#wordSearch'))return;
  const q=normalizeSearch(wordQuery),status=$('#dictionaryStatus'),results=$('#dictionaryResults'),l=dl();
  if(!q){
-  const rows=dictionaryIndexRows.filter(r=>dictionaryFilter==='all'||r.lang===dictionaryFilter).slice(0,40);
-  results.innerHTML=dictionaryCards(rows,'');status.textContent='';return;
+  const isTopik=dictionaryFilter==='topik1'||dictionaryFilter==='topik2';
+  if(isTopik)loadTopikSource();
+  const matching=dictionaryIndexRows.filter(r=>matchesDictionaryFilter(r,dictionaryFilter));
+  const rows=matching.slice(0,isTopik?topikVisible:40);
+  const more=state.ui==='kk'?'Тағы көрсету':state.ui==='ru'?'Показать ещё':state.ui==='ko'?'더 보기':'Show more';
+  results.innerHTML=dictionaryCards(rows,'')+(isTopik&&matching.length>rows.length?'<button class="secondary" id="moreTopik">'+more+'</button>':'');
+  status.textContent=isTopik?(sourceStatus['topik-ko-kk.json']==='loading'?l.loading:sourceStatus['topik-ko-kk.json']==='error'?l.error:l.found+': '+matching.length):'';return;
  }
  loadDictionarySources();
  const rows=dictionaryMatches(q,dictionaryFilter);
@@ -328,14 +350,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.sidebar').class
 document.addEventListener('submit',e=>{if(e.target.id==='profileForm'){e.preventDefault();state.name=$('#personName').value.trim();save();render();$('#saved').textContent=t('saved')}if(e.target.id==='registerForm'){e.preventDefault();const p=$('#registerPassword').value,c=$('#registerConfirm').value,s=$('#registerStatus');if(p!==c){s.textContent=state.ui==='kk'?'Құпиясөздер сәйкес емес.':state.ui==='ru'?'Пароли не совпадают.':state.ui==='ko'?'비밀번호가 일치하지 않습니다.':'Passwords do not match.';s.className='auth-status error';return}state.registered=true;state.trialStartedAt=Date.now();state.name=$('#registerLogin').value.trim();save();s.textContent=ac('success');s.className='auth-status success';setTimeout(()=>go('trial'),500)}});
 function handleWordInput(e){
  if(e.target.id!=='wordSearch')return;
- wordQuery=e.target.value;for(const file of Object.keys(sourceStatus))if(sourceStatus[file]==='error')delete sourceStatus[file];clearTimeout(searchTimer);
+ wordQuery=e.target.value;topikVisible=40;for(const file of Object.keys(sourceStatus))if(sourceStatus[file]==='error')delete sourceStatus[file];clearTimeout(searchTimer);
  searchTimer=setTimeout(updateWordSearch,120);
 }
 document.addEventListener('input',handleWordInput);
 document.addEventListener('search',handleWordInput);
 document.addEventListener('compositionend',handleWordInput);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.dictFilter!==undefined){dictionaryFilter=d.dictFilter;render();return}
+if(d.dictFilter!==undefined){dictionaryFilter=d.dictFilter;topikVisible=40;render();return}
+if(b.id==='moreTopik'){topikVisible+=80;updateWordSearch();return}
 if(d.grammarQuestion!==undefined&&grammarSession){
  const j=Number(d.grammarQuestion),k=Number(d.grammarOption),q=koreanGrammar[activeGrammar].questions[j];
  if(!q||grammarSession.answers[j]!==undefined)return;
